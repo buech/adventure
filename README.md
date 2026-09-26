@@ -1,19 +1,43 @@
-# adventure - A Minimal Reverse-Mode Automatic Differentiation Library for C++
+# adventure - A Minimal Automatic Differentiation Library for C++
 
 [![CI](https://github.com/buech/adventure/actions/workflows/ci-linux.yml/badge.svg)](https://github.com/buech/adventure/actions/workflows/ci-linux.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.22991133.svg)](https://doi.org/10.5281/zenodo.22991133)
 
-adventure is a fast and lightweight C++20 library providing reverse-mode
-automatic differentiation using Jacobi tapes and expression templates.
+adventure is a fast and lightweight C++20 library providing forward- and
+reverse-mode automatic differentiation using expression templates.
 
 ## Features
 - first-order reverse-mode derivatives using Jacobi tapes
+- first-order forward-mode derivatives including vector mode
 - expression templates
 - thread-local tapes
 - header-only
 - C++20
 
 ## Quick Start
+### Forward
+Include `adventure/forward.hpp` and use the `adventure::Forward` API:
+
+```cpp
+#include <iostream>
+
+#include "adventure/forward.hpp"
+
+namespace ad = adventure;
+
+int main() {
+  ad::Forward<double> x(2.0);
+  x.grad()[0] = 1.0;
+
+  ad::Forward<double> y = x * x;
+
+  double dy = y.grad()[0]; // gradient dy/dx
+
+  std::cout << "y.grad()[0] = " << dy << std::endl;
+}
+```
+
+### Reverse
 Include `adventure/reverse.hpp` and use the `adventure::Reverse` API:
 
 ```cpp
@@ -38,6 +62,7 @@ int main() {
   std::cout << "x.grad() = " << dx << std::endl;
 }
 ```
+
 Visit [Read the Docs](https://adventure-autodiff.readthedocs.io/en/latest/) for
 the full documentation.
 

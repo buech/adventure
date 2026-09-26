@@ -3,8 +3,8 @@
 
 cff-version: 1.2.0
 title: >-
-  adventure - A Minimal Reverse-Mode Automatic
-  Differentiation Library for C++
+  adventure - A Minimal Automatic Differentiation Library
+  for C++
 message: >-
   If you use this software, please consider citing it using
   either the metadata from this file or from the Zenodo
@@ -20,8 +20,8 @@ identifiers:
 repository-code: 'https://github.com/buech/adventure'
 abstract: >-
   adventure is a fast and lightweight C++20 library
-  providing reverse-mode automatic differentiation using
-  Jacobi tapes and expression templates.
+  providing forward- and reverse-mode automatic
+  differentiation using expression templates.
 keywords:
   - AD
   - Algorithmic Differentiation
