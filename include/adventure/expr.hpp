@@ -177,10 +177,8 @@ struct BinExpr : ExprBase<BinExpr<Op, L, R, T>, T> {
   typename L::StorageType lhs_;
   /// The rhs input expression of this binary expression.
   typename R::StorageType rhs_;
-  /// The value of the lhs expression.
-  T vLhs_;
-  /// The value of the rhs expression.
-  T vRhs_;
+  /// The value/result of this expression.
+  T v_;
 
   /// Construct a binary expression from two parent expressions.
   /**
@@ -191,12 +189,10 @@ struct BinExpr : ExprBase<BinExpr<Op, L, R, T>, T> {
    */
   template <class L_, class R_>
   BinExpr(L_ &l, R_ &r)
-      : lhs_(l), rhs_(r), vLhs_(lhs_.value()), vRhs_(rhs_.value()) {}
+      : lhs_(l), rhs_(r), v_(Op::value(lhs_.value(), rhs_.value())) {}
 
   /// Implementation of the value access for this expression type.
-  constexpr ADVENTURE_STRONG_INLINE T value_impl() const noexcept {
-    return Op::template value<T>(vLhs_, vRhs_);
-  }
+  constexpr ADVENTURE_STRONG_INLINE T value_impl() const noexcept { return v_; }
 
   /// Implementation of derivative writing for this expression type.
   /**
@@ -207,12 +203,14 @@ struct BinExpr : ExprBase<BinExpr<Op, L, R, T>, T> {
   constexpr ADVENTURE_STRONG_INLINE void derivative_impl(
       Writer &&w, T coeff) const noexcept {
     if constexpr (parent_count<L>::value != 0) {
-      T left_coeff = coeff * Op::template coeff_left<T>(vLhs_, vRhs_);
+      T left_coeff =
+          coeff * Op::template coeff_left<T>(lhs_.value(), rhs_.value());
       lhs_.derivative(w, left_coeff);
     }
 
     if constexpr (parent_count<R>::value != 0) {
-      T right_coeff = coeff * Op::template coeff_right<T>(vLhs_, vRhs_);
+      T right_coeff =
+          coeff * Op::template coeff_right<T>(lhs_.value(), rhs_.value());
       rhs_.derivative(w, right_coeff);
     }
   }
@@ -237,7 +235,7 @@ struct UnaryExpr : ExprBase<UnaryExpr<Op, E, T>, T> {
   using StorageType = UnaryExpr<Op, E, T>;
   /// The input expression of this unary expression.
   typename E::StorageType expr_;
-  /// The value of the input expression.
+  /// The value/result of this expression.
   T v_;
 
   /// Construct a unary expression from an input expression.
@@ -246,19 +244,17 @@ struct UnaryExpr : ExprBase<UnaryExpr<Op, E, T>, T> {
    * @param e The input expression of the unary expression.
    */
   template <class E_>
-  explicit UnaryExpr(E_ &e) : expr_(e), v_(expr_.value()) {}
+  explicit UnaryExpr(E_ &e) : expr_(e), v_(Op::value(expr_.value())) {}
 
   /// Implementation of the value access for this expression type.
-  constexpr ADVENTURE_STRONG_INLINE T value_impl() const noexcept {
-    return Op::template value<T>(v_);
-  }
+  constexpr ADVENTURE_STRONG_INLINE T value_impl() const noexcept { return v_; }
 
   /// Implementation of derivative writing for this expression type.
   template <class Writer>
   constexpr ADVENTURE_STRONG_INLINE void derivative_impl(
       Writer &&w, T coeff) const noexcept {
     if constexpr (parent_count<E>::value != 0) {
-      T factor = coeff * Op::derivative(v_);
+      T factor = coeff * Op::derivative(expr_.value());
       expr_.derivative(w, factor);
     }
   }
