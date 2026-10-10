@@ -73,12 +73,14 @@ class Reverse : public ExprBase<Reverse<T>, T> {
  private:
   /// Implementation of value access for variables; const version
   constexpr ADVENTURE_STRONG_INLINE const T &value_impl() const {
+    if (is_active()) return tape_ptr_->primal_at(idx_);
     return primal_;
   }
-
   /// Implementation of value access for variables.
-  constexpr ADVENTURE_STRONG_INLINE T &value_impl() { return primal_; }
-
+  constexpr ADVENTURE_STRONG_INLINE T &value_impl() {
+    if (is_active()) return tape_ptr_->primal_at(idx_);
+    return primal_;
+  }
   /// Implementation of derivative writing for variables.
   /**
    * The derivative corresponding to this variable is only added to the tape if
@@ -90,11 +92,7 @@ class Reverse : public ExprBase<Reverse<T>, T> {
    * @param coeff The coefficient/partial derivative of the current edge.
    */
   template <class Edges>
-  ADVENTURE_STRONG_INLINE void write_derivatives_impl(T coeff,
-                                                      Edges &edges) const {
-    if (!is_active() || coeff == T(0)) return;
-    edges.emplace_back(idx_, coeff);
-  }
+  ADVENTURE_STRONG_INLINE void write_derivatives_impl(T, Edges &) const {}
 
   /// Friend declaration, so the CRTP base class has access to implementations.
   friend ExprBase<Reverse, T>;
@@ -271,17 +269,10 @@ class Reverse : public ExprBase<Reverse<T>, T> {
   static ADVENTURE_STRONG_INLINE Reverse<T> materialise(const Expr &e) {
     const T primal = e.value();
 
-    // pure constant -> no tape node
-    if constexpr (detail::parent_count<Expr>::value == 0) {
-      return Reverse<T>(primal);
-    }
-
     auto *tape_ptr = get_tape_ptr(e);
     if (!tape_ptr) return Reverse<T>(primal);
 
     const tape_index_t idx = tape_ptr->process_expression(e);
-    if (idx == invalid_idx) return Reverse<T>(primal);
-
     return Reverse<T>(idx, primal, tape_ptr);
   }
 

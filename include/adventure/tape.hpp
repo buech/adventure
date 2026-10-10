@@ -11,12 +11,19 @@
 #include <cassert>
 #include <cstddef>
 #include <cstdint>
+#include <iostream>
 #include <limits>
 
 #include "adventure/config.hpp"
 #include "adventure/dynamic_array.hpp"
+#include "adventure/expr.hpp"
+#include "adventure/ops.hpp"
 
 namespace adventure {
+
+// Forward declarations of expression node types.
+template <class T>
+class Reverse;
 
 /// An edge connecting two nodes in the taped graph.
 /**
@@ -51,9 +58,9 @@ class Tape {
   void operator=(const Tape &) = delete;
 
   /// Get the current number of nodes.
-  std::size_t get_num_nodes() const { return arities_.size(); }
+  std::size_t get_num_nodes() const { return primals_.size(); }
   /// Get the current number of edges.
-  std::size_t get_num_edges() const { return edges_.size(); }
+  std::size_t get_num_edges() const { return operands_.size(); }
 
   /// Maximum representable index value.
   static constexpr tape_index_t max_index =
@@ -67,7 +74,7 @@ class Tape {
    */
   template <typename U>
   tape_index_t register_input(U &var) {
-    var.idx_ = add_node(/*arity*/ 0);
+    var.idx_ = add_leaf(var.value());
     var.tape_ptr_ = this;
     return var.idx_;
   }
@@ -81,9 +88,9 @@ class Tape {
   template <typename U>
   tape_index_t register_output(U &var) {
     if (!var.is_active())
-      var.idx_ = add_node(/*arity*/ 0);
+      var.idx_ = add_leaf(var.value());
     else
-      var.idx_ = add_unary(var.idx_, T(1));
+      var.idx_ = add_unary(detail::OpCode::COPY, var.idx_, var.value());
     var.tape_ptr_ = this;
     return var.idx_;
   }
@@ -94,10 +101,11 @@ class Tape {
   }
 
   /// Clear all recorded operations.
-  void clear() {
-    arities_.clear();
-    edges_.clear();
+  void clear() noexcept {
+    primals_.clear();
     adj_.clear();
+    ops_.clear();
+    operands_.clear();
   }
 
   /// Reserve space for the given number of nodes and edges on the tape.
@@ -105,10 +113,191 @@ class Tape {
    * @param nNodes The number of nodes to reserve space for.
    * @param nEdges The number of edges to reserve space for.
    */
-  void reserve(std::size_t nNodes, std::size_t nEdges) {
-    arities_.reserve(nNodes);
-    edges_.reserve(nEdges);
+  void reserve(std::size_t nNodes, std::size_t nEdges) noexcept {
+    primals_.reserve(nNodes);
     adj_.reserve(nNodes);
+    ops_.reserve(nNodes);
+    operands_.reserve(nEdges);
+  }
+
+  void dump() noexcept {
+    for (std::size_t i = 0; i < primals_.size(); ++i) {
+      std::cout << "prim[" << i << "] = " << primals_[i] << '\n';
+      std::cout << " adj[" << i << "] = " << adj_[i] << '\n';
+      std::cout << "  op[" << i << "] = " << int(ops_[i]) << '\n';
+    }
+    std::cout << "------------------" << '\n';
+    for (std::size_t i = 0; i < operands_.size(); ++i) {
+      std::cout << "operands[" << i << "] = " << operands_[i] << '\n';
+    }
+    std::cout << "==================" << '\n';
+  }
+
+  /// Get the arity (number of inputs) for a given opcode.
+  static constexpr std::uint8_t op_arity(detail::OpCode op) noexcept {
+    switch (op) {
+      case detail::OpCode::CONSTANT:
+      case detail::OpCode::LEAF:
+        return 0;
+      case detail::OpCode::COPY:
+      case detail::OpCode::NEG:
+      case detail::OpCode::SIN:
+      case detail::OpCode::COS:
+      case detail::OpCode::EXP:
+      case detail::OpCode::LOG:
+      case detail::OpCode::LOG10:
+      case detail::OpCode::TANH:
+      case detail::OpCode::TAN:
+      case detail::OpCode::ATAN:
+      case detail::OpCode::ABS:
+      case detail::OpCode::SQRT:
+      case detail::OpCode::QBRT:
+        return 1;
+      case detail::OpCode::ADD:
+      case detail::OpCode::SUB:
+      case detail::OpCode::MUL:
+      case detail::OpCode::DIV:
+      case detail::OpCode::MIN:
+      case detail::OpCode::MAX:
+      case detail::OpCode::POW:
+        return 2;
+      case detail::OpCode::CLAMP:
+        return 3;
+    }
+    return 0;
+  }
+
+  void compute_primals() noexcept {
+    if (primals_.empty()) return;
+
+    std::size_t arg_idx = 0;
+
+    for (std::size_t i = 0; i < ops_.size(); ++i) {
+      switch (ops_[i]) {
+        case detail::OpCode::CONSTANT:
+        case detail::OpCode::LEAF:
+          break;
+
+        case detail::OpCode::COPY: {
+          tape_index_t p = operands_[arg_idx++];
+          primals_[i] = primals_[p];
+          break;
+        }
+        case detail::OpCode::ADD: {
+          tape_index_t lhs = operands_[arg_idx++];
+          tape_index_t rhs = operands_[arg_idx++];
+          primals_[i] = primals_[lhs] + primals_[rhs];
+          break;
+        }
+        case detail::OpCode::MUL: {
+          tape_index_t lhs = operands_[arg_idx++];
+          tape_index_t rhs = operands_[arg_idx++];
+          primals_[i] = primals_[lhs] * primals_[rhs];
+          break;
+        }
+        case detail::OpCode::SIN: {
+          tape_index_t p = operands_[arg_idx++];
+          primals_[i] = std::sin(primals_[p]);
+          break;
+        }
+        case detail::OpCode::COS: {
+          tape_index_t p = operands_[arg_idx++];
+          primals_[i] = std::cos(primals_[p]);
+          break;
+        }
+        case detail::OpCode::EXP: {
+          tape_index_t p = operands_[arg_idx++];
+          primals_[i] = std::exp(primals_[p]);
+          break;
+        }
+        case detail::OpCode::LOG: {
+          tape_index_t p = operands_[arg_idx++];
+          primals_[i] = std::log(primals_[p]);
+          break;
+        }
+        case detail::OpCode::LOG10: {
+          tape_index_t p = operands_[arg_idx++];
+          primals_[i] = std::log10(primals_[p]);
+          break;
+        }
+        case detail::OpCode::TANH: {
+          tape_index_t p = operands_[arg_idx++];
+          primals_[i] = std::tanh(primals_[p]);
+          break;
+        }
+        case detail::OpCode::TAN: {
+          tape_index_t p = operands_[arg_idx++];
+          primals_[i] = std::tan(primals_[p]);
+          break;
+        }
+        case detail::OpCode::ATAN: {
+          tape_index_t p = operands_[arg_idx++];
+          primals_[i] = std::atan(primals_[p]);
+          break;
+        }
+        case detail::OpCode::ABS: {
+          tape_index_t p = operands_[arg_idx++];
+          primals_[i] = std::abs(primals_[p]);
+          break;
+        }
+        case detail::OpCode::SQRT: {
+          tape_index_t p = operands_[arg_idx++];
+          primals_[i] = std::sqrt(primals_[p]);
+          break;
+        }
+        case detail::OpCode::QBRT: {
+          tape_index_t p = operands_[arg_idx++];
+          primals_[i] = std::cbrt(primals_[p]);
+          break;
+        }
+        case detail::OpCode::NEG: {
+          tape_index_t p = operands_[arg_idx++];
+          primals_[i] = -primals_[p];
+          break;
+        }
+        case detail::OpCode::SUB: {
+          tape_index_t lhs = operands_[arg_idx++];
+          tape_index_t rhs = operands_[arg_idx++];
+          primals_[i] = primals_[lhs] - primals_[rhs];
+          break;
+        }
+        case detail::OpCode::DIV: {
+          tape_index_t lhs = operands_[arg_idx++];
+          tape_index_t rhs = operands_[arg_idx++];
+          primals_[i] = primals_[lhs] / primals_[rhs];
+          break;
+        }
+        case detail::OpCode::MIN: {
+          tape_index_t lhs = operands_[arg_idx++];
+          tape_index_t rhs = operands_[arg_idx++];
+          primals_[i] = std::min(primals_[lhs], primals_[rhs]);
+          break;
+        }
+        case detail::OpCode::MAX: {
+          tape_index_t lhs = operands_[arg_idx++];
+          tape_index_t rhs = operands_[arg_idx++];
+          primals_[i] = std::max(primals_[lhs], primals_[rhs]);
+          break;
+        }
+        case detail::OpCode::POW: {
+          tape_index_t lhs = operands_[arg_idx++];
+          tape_index_t rhs = operands_[arg_idx++];
+          primals_[i] = std::pow(primals_[lhs], primals_[rhs]);
+          break;
+        }
+        case detail::OpCode::CLAMP: {
+          tape_index_t first = operands_[arg_idx++];
+          tape_index_t second = operands_[arg_idx++];
+          tape_index_t third = operands_[arg_idx++];
+          primals_[i] =
+              std::clamp(primals_[first], primals_[second], primals_[third]);
+          break;
+        }
+      }
+    }
+
+    assert(arg_idx == operands_.size() &&
+           "Operands buffer was not consumed completely!");
   }
 
   /// Evaluate the tape in reverse mode.
@@ -116,25 +305,207 @@ class Tape {
    * Accumulates the partial derivatives of all operations with respect to their
    * inputs into each nodes adjoint storage.
    */
-  void compute_adjoints() {
-    const std::size_t node_cnt = arities_.size();
-    std::size_t edge = edges_.size();  // one past last edge
+  void compute_adjoints() noexcept {
+    if (primals_.empty()) return;
 
-    for (std::size_t i = node_cnt; i-- > 0;) {
-      const auto ar = arities_[i];
-      edge -= ar;  // now points to the first edge of node i
+    std::size_t arg_idx = operands_.size();  // points one past the end
 
+    for (std::size_t i = primals_.size(); i-- > 0;) {
       const T seed = adj_[i];
-      if (seed == T(0)) [[unlikely]]
+      const detail::OpCode op = ops_[i];
+
+      if (seed == T(0)) {
+        // Even if seed == 0, remember to step the cursor past this node's
+        // operands!
+        arg_idx -= op_arity(op);
         continue;
-      // walk the edge block backwards
-      for (auto k = ar; k-- > 0;) {
-        const auto &e = edges_[edge + k];
-        adj_[e.parent] += e.coeff * seed;
+      }
+
+      switch (op) {
+        case detail::OpCode::CONSTANT:
+        case detail::OpCode::LEAF:
+          break;
+
+        case detail::OpCode::COPY: {
+          const tape_index_t p = operands_[--arg_idx];
+          adj_[p] += seed;
+          break;
+        }
+
+        case detail::OpCode::SIN: {
+          const tape_index_t p = operands_[--arg_idx];
+          adj_[p] += std::cos(primals_[p]) * seed;
+          break;
+        }
+
+        case detail::OpCode::COS: {
+          const tape_index_t p = operands_[--arg_idx];
+          adj_[p] -= std::sin(primals_[p]) * seed;
+          break;
+        }
+
+        case detail::OpCode::EXP: {
+          const tape_index_t p = operands_[--arg_idx];
+          adj_[p] += std::exp(primals_[p]) * seed;
+          break;
+        }
+
+        case detail::OpCode::LOG: {
+          const tape_index_t p = operands_[--arg_idx];
+          adj_[p] += seed / primals_[p];
+          break;
+        }
+
+        case detail::OpCode::LOG10: {
+          const tape_index_t p = operands_[--arg_idx];
+          adj_[p] += seed / (primals_[p] * std::log(T(10)));
+          break;
+        }
+
+        case detail::OpCode::TANH: {
+          const tape_index_t p = operands_[--arg_idx];
+          const T t = std::tanh(primals_[p]);
+          adj_[p] += (T(1) - t * t) * seed;
+          break;
+        }
+
+        case detail::OpCode::TAN: {
+          const tape_index_t p = operands_[--arg_idx];
+          const T c = std::cos(primals_[p]);
+          adj_[p] += seed / (c * c);
+          break;
+        }
+
+        case detail::OpCode::ATAN: {
+          const tape_index_t p = operands_[--arg_idx];
+          adj_[p] += seed / (T(1) + primals_[p] * primals_[p]);
+          break;
+        }
+
+        case detail::OpCode::ABS: {
+          const tape_index_t p = operands_[--arg_idx];
+          const T a = primals_[p];
+          adj_[p] += (a > T(0) ? T(1) : (a < T(0) ? T(-1) : T(0))) * seed;
+          break;
+        }
+
+        case detail::OpCode::SQRT: {
+          const tape_index_t p = operands_[--arg_idx];
+          adj_[p] += (T(0.5) / std::sqrt(primals_[p])) * seed;
+          break;
+        }
+
+        case detail::OpCode::QBRT: {
+          const tape_index_t p = operands_[--arg_idx];
+          const T c = std::cbrt(primals_[p]);
+          adj_[p] += seed / (T(3) * c * c);
+          break;
+        }
+
+        case detail::OpCode::NEG: {
+          const tape_index_t p = operands_[--arg_idx];
+          adj_[p] -= seed;
+          break;
+        }
+
+        case detail::OpCode::ADD: {
+          // Pushed in order (lhs, rhs), so stepping backwards:
+          const tape_index_t rhs = operands_[--arg_idx];
+          const tape_index_t lhs = operands_[--arg_idx];
+          adj_[lhs] += seed;
+          adj_[rhs] += seed;
+          break;
+        }
+
+        case detail::OpCode::SUB: {
+          const tape_index_t rhs = operands_[--arg_idx];
+          const tape_index_t lhs = operands_[--arg_idx];
+          adj_[lhs] += seed;
+          adj_[rhs] -= seed;
+          break;
+        }
+
+        case detail::OpCode::MUL: {
+          const tape_index_t rhs = operands_[--arg_idx];
+          const tape_index_t lhs = operands_[--arg_idx];
+          adj_[lhs] += primals_[rhs] * seed;
+          adj_[rhs] += primals_[lhs] * seed;
+          break;
+        }
+
+        case detail::OpCode::DIV: {
+          const tape_index_t rhs = operands_[--arg_idx];
+          const tape_index_t lhs = operands_[--arg_idx];
+          const T inv_rhs = T(1) / primals_[rhs];
+          adj_[lhs] += inv_rhs * seed;
+          adj_[rhs] -= (primals_[i] * inv_rhs) * seed;
+          break;
+        }
+
+        case detail::OpCode::MIN: {
+          const tape_index_t rhs = operands_[--arg_idx];
+          const tape_index_t lhs = operands_[--arg_idx];
+          if (primals_[lhs] < primals_[rhs])
+            adj_[lhs] += seed;
+          else if (primals_[rhs] < primals_[lhs])
+            adj_[rhs] += seed;
+          break;
+        }
+
+        case detail::OpCode::MAX: {
+          const tape_index_t rhs = operands_[--arg_idx];
+          const tape_index_t lhs = operands_[--arg_idx];
+          if (primals_[lhs] > primals_[rhs])
+            adj_[lhs] += seed;
+          else if (primals_[rhs] > primals_[lhs])
+            adj_[rhs] += seed;
+          break;
+        }
+
+        case detail::OpCode::CLAMP: {
+          const tape_index_t third = operands_[--arg_idx];
+          const tape_index_t second = operands_[--arg_idx];
+          const tape_index_t first = operands_[--arg_idx];
+          adj_[first] +=
+              detail::ClampOp::coeff_first(primals_[first], primals_[second],
+                                           primals_[third]) *
+              seed;
+          adj_[second] +=
+              detail::ClampOp::coeff_second(primals_[first], primals_[second],
+                                            primals_[third]) *
+              seed;
+          adj_[third] +=
+              detail::ClampOp::coeff_third(primals_[first], primals_[second],
+                                           primals_[third]) *
+              seed;
+          break;
+        }
+
+        case detail::OpCode::POW: {
+          const tape_index_t rhs = operands_[--arg_idx];
+          const tape_index_t lhs = operands_[--arg_idx];
+          const T a = primals_[lhs];
+          const T b = primals_[rhs];
+          adj_[lhs] += (b * std::pow(a, b - T(1))) * seed;
+          adj_[rhs] += (primals_[i] * std::log(a)) * seed;
+          break;
+        }
       }
     }
+
+    assert(arg_idx == 0 && "Operands buffer was not consumed completely!");
   }
 
+  /// Access the primal value stored at the given tape index; const version.
+  /**
+   * @param idx The tape index at which to access the primal value.
+   */
+  const T &primal_at(tape_index_t idx) const { return primals_[idx]; }
+  /// Access the primal value stored at the given tape index.
+  /**
+   * @param idx The tape index at which to access the primal value.
+   */
+  T &primal_at(tape_index_t idx) { return primals_[idx]; }
   /// Access the adjoint value stored at the given tape index; const version.
   /**
    * @param idx The tape index at which to access the adjoint value.
@@ -146,10 +517,10 @@ class Tape {
    */
   T &adj_at(tape_index_t idx) { return adj_[idx]; }
 
-  /// Returns a const reference to the stored arities per node.
-  const auto &get_arities() const { return arities_; }
-  /// Returns a const reference to the stored edges.
-  const auto &get_edges() const { return edges_; }
+  /// Returns a const reference to the stored opcodes per node.
+  const auto &get_ops() const { return ops_; }
+  /// Returns a const reference to the stored operand tape indices.
+  const auto &get_operands() const { return operands_; }
 
   /// Evaluate an expression into tape nodes and edges.
   /**
@@ -164,56 +535,139 @@ class Tape {
    */
   template <class Expr>
   ADVENTURE_STRONG_INLINE tape_index_t process_expression(const Expr &e) {
-    const std::size_t start = edges_.size();
-    e.write_derivatives(T(1), edges_);
-    const std::size_t num_active_args = edges_.size() - start;
-
-    if (num_active_args == 0) {
-      return invalid_idx;
-    }
-
-    return add_node(num_active_args);
+    return write_derivatives(e);
   }
 
  private:
-  /// Add a node to the tape.
+  /// Adds a constant node to the tape.
   /**
-   * @note This does not add any edges. Any edges that are added before a new
-   *  node is created will point to the new node.
-   * @param arity The arity (number of inputs/arguments) of the node.
-   * @return The tape index of the newly added node.
+   * @param val The constant primal value of the node.
    */
-  ADVENTURE_STRONG_INLINE tape_index_t add_node(std::uint8_t arity) {
-    // The index that this node will receive.
-    const std::size_t next = arities_.size();
-    assert(next <= static_cast<std::size_t>(max_index) &&
+  tape_index_t add_constant(T val) {
+    const tape_index_t idx = static_cast<tape_index_t>(primals_.size());
+    assert(idx <= static_cast<std::size_t>(max_index) &&
            "adventure::Tape overflow - index exceeds the maximum value of "
-           "ADVENTURE_INDEX_TYPE");
-
-    // Record node metadata.
-    arities_.push_back(arity);
-    adj_.push_back(0);
-
-    return static_cast<tape_index_t>(next);
+           "ADVENTURE_TAPE_INDEX_TYPE");
+    primals_.push_back(val);
+    adj_.push_back(T(0));
+    ops_.push_back(detail::OpCode::CONSTANT);
+    return idx;
   }
 
-  /// Add a unary node (one parent/incoming edge) to the tape.
+  /// Adds a leaf node to the tape.
   /**
-   * @param p The tape index of the parent node.
-   * @param c The partial derivative of the unary operation with respect to the
-   *  given parent.
+   * @param primal The primal value of the node.
    */
-  ADVENTURE_STRONG_INLINE tape_index_t add_unary(tape_index_t p, T c) {
-    edges_.emplace_back(p, c);
-    return add_node(/*arity*/ 1);
+  tape_index_t add_leaf(T primal) {
+    const tape_index_t idx = static_cast<tape_index_t>(primals_.size());
+    assert(idx <= static_cast<std::size_t>(max_index) &&
+           "adventure::Tape overflow - index exceeds the maximum value of "
+           "ADVENTURE_TAPE_INDEX_TYPE");
+    primals_.push_back(primal);
+    adj_.push_back(T(0));
+    ops_.push_back(detail::OpCode::LEAF);
+    return idx;
   }
 
-  /// Arities (number of unique expression arguments) per node.
-  internal::DynamicArray<std::uint8_t> arities_;
-  /// Edges per node.
-  internal::DynamicArray<Edge<T>> edges_;
+  /// Adds a unary node (a node with one input) to the tape.
+  /**
+   * @param op A tag for the operation to compute the node's value and
+   *  derivative with.
+   * @param parent The tape index of the parent (input) node.
+   * @param primal The primal value of the node.
+   */
+  tape_index_t add_unary(detail::OpCode op, tape_index_t parent, T primal) {
+    const tape_index_t idx = static_cast<tape_index_t>(primals_.size());
+    assert(idx <= static_cast<std::size_t>(max_index) &&
+           "adventure::Tape overflow - index exceeds the maximum value of "
+           "ADVENTURE_TAPE_INDEX_TYPE");
+    primals_.push_back(primal);
+    adj_.push_back(T(0));
+    ops_.push_back(op);
+    operands_.push_back(parent);
+    return idx;
+  }
+
+  /// Adds a binary node (a node with two inputs) to the tape.
+  /**
+   * @param op A tag for the operation to compute the node's value and
+   *  derivative with.
+   * @param left The tape index of the left parent (input) node.
+   * @param right The tape index of the right parent (input) node.
+   * @param primal The primal value of the node.
+   */
+  tape_index_t add_binary(detail::OpCode op, tape_index_t left,
+                          tape_index_t right, T primal) {
+    const tape_index_t idx = static_cast<tape_index_t>(primals_.size());
+    assert(idx <= static_cast<std::size_t>(max_index) &&
+           "adventure::Tape overflow - index exceeds the maximum value of "
+           "ADVENTURE_TAPE_INDEX_TYPE");
+    primals_.push_back(primal);
+    adj_.push_back(T(0));
+    ops_.push_back(op);
+    operands_.push_back(left);
+    operands_.push_back(right);
+    return idx;
+  }
+
+  tape_index_t add_ternary(detail::OpCode op, tape_index_t first,
+                           tape_index_t second, tape_index_t third, T primal) {
+    const tape_index_t idx = static_cast<tape_index_t>(primals_.size());
+    assert(idx <= static_cast<std::size_t>(max_index) &&
+           "adventure::Tape overflow - index exceeds the maximum value of "
+           "ADVENTURE_TAPE_INDEX_TYPE");
+    primals_.push_back(primal);
+    adj_.push_back(T(0));
+    ops_.push_back(op);
+    operands_.push_back(first);
+    operands_.push_back(second);
+    operands_.push_back(third);
+    return idx;
+  }
+
+  ADVENTURE_STRONG_INLINE tape_index_t
+  write_derivatives(const ConstExpr<T> &e) {
+    return add_constant(e.value());
+  }
+
+  ADVENTURE_STRONG_INLINE tape_index_t
+  write_derivatives(const Reverse<T> &var) {
+    if (!var.is_active()) return add_leaf(var.value());
+    return var.tape_index();
+  }
+
+  template <class Op, class E>
+  ADVENTURE_STRONG_INLINE tape_index_t
+  write_derivatives(const UnaryExpr<Op, E, T> &e) {
+    const tape_index_t idx = write_derivatives(e.first);
+    return add_unary(Op::opcode, idx, e.value());
+  }
+
+  template <class Op, class L, class R>
+  ADVENTURE_STRONG_INLINE tape_index_t
+  write_derivatives(const BinExpr<Op, L, R, T> &e) {
+    const tape_index_t lhs_idx = write_derivatives(e.first);
+    const tape_index_t rhs_idx = write_derivatives(e.second);
+    return add_binary(Op::opcode, lhs_idx, rhs_idx, e.value());
+  }
+
+  template <class Op, class First, class Second, class Third>
+  ADVENTURE_STRONG_INLINE tape_index_t
+  write_derivatives(const TernaryExpr<Op, First, Second, Third, T> &e) {
+    const tape_index_t first_idx = write_derivatives(e.first);
+    const tape_index_t second_idx = write_derivatives(e.second);
+    const tape_index_t third_idx = write_derivatives(e.third);
+    return add_ternary(Op::opcode, first_idx, second_idx, third_idx, e.value());
+  }
+
+  /// Primal values per node.
+  internal::DynamicArray<T> primals_;
   /// Adjoint values per node.
   internal::DynamicArray<T> adj_;
+  /// Operation tags per node.
+  internal::DynamicArray<detail::OpCode> ops_;
+  /// Tape indices of operands per node.
+  internal::DynamicArray<tape_index_t> operands_;
 };
 
 /// Get a reference to the global thread-local tape instance.
