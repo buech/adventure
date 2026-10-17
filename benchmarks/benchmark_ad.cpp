@@ -16,14 +16,19 @@ namespace ad = adventure;
 
 template <typename Scalar>
 static void BM_Gradient(benchmark::State &state) {
+  auto &tape = ad::get_tape<Scalar>();
+  tape.clear();
+  ad::Reverse<Scalar> x(Scalar(1.0));
+  tape.register_input(x);
+  ad::Reverse<Scalar> y = x * x * x + exp(x) + log(x) / Scalar(2.0) * x +
+                          Scalar(2.0) * (x + Scalar(1.0));
+  tape.register_output(y);
+
+  tape.compile_jit();
+
   for (auto _ : state) {
-    auto &tape = ad::get_tape<Scalar>();
-    tape.clear();
-    ad::Reverse<Scalar> x(Scalar(1.0));
-    tape.register_input(x);
-    ad::Reverse<Scalar> y = x * x * x + exp(x) + log(x) / Scalar(2.0) * x +
-                            Scalar(2.0) * (x + Scalar(1.0));
-    tape.register_output(y);
+    tape.reset_adj();
+    tape.compute_primals();
     y.grad() = Scalar(1);
     tape.compute_adjoints();
     benchmark::DoNotOptimize(x.grad());

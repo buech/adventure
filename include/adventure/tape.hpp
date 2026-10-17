@@ -19,6 +19,10 @@
 #include "adventure/expr.hpp"
 #include "adventure/ops.hpp"
 
+#ifdef ADVENTURE_ENABLE_LLVM_JIT
+#include "adventure/jit/tape_jit.hpp"
+#endif
+
 namespace adventure {
 
 // Forward declarations of expression node types.
@@ -47,7 +51,6 @@ class Tape {
   /// An invalid index.
   static constexpr tape_index_t invalid_idx = static_cast<tape_index_t>(-1);
 
-  /// Get a reference to the global thread-local tape instance.
   static Tape &get_tape() {
     static ADVENTURE_THREAD_LOCAL Tape tape;
     return tape;
@@ -106,6 +109,10 @@ class Tape {
     adj_.clear();
     ops_.clear();
     operands_.clear();
+#ifdef ADVENTURE_ENABLE_LLVM_JIT
+    jit_engine_.reset();
+    jit_enabled_ = false;
+#endif
   }
 
   /// Reserve space for the given number of nodes and edges on the tape.
@@ -169,6 +176,13 @@ class Tape {
 
   void compute_primals() noexcept {
     if (primals_.empty()) return;
+
+#ifdef ADVENTURE_ENABLE_LLVM_JIT
+    if (jit_enabled_ && jit_engine_.is_compiled()) {
+      jit_engine_.run_primal(primals_.data());
+      return;
+    }
+#endif
 
     std::size_t arg_idx = 0;
 
@@ -307,6 +321,13 @@ class Tape {
    */
   void compute_adjoints() noexcept {
     if (primals_.empty()) return;
+
+#ifdef ADVENTURE_ENABLE_LLVM_JIT
+    if (jit_enabled_ && jit_engine_.is_compiled()) {
+      jit_engine_.run_backward(primals_.data(), adj_.data());
+      return;
+    }
+#endif
 
     std::size_t arg_idx = operands_.size();  // points one past the end
 
@@ -496,6 +517,25 @@ class Tape {
     assert(arg_idx == 0 && "Operands buffer was not consumed completely!");
   }
 
+#ifdef ADVENTURE_ENABLE_LLVM_JIT
+  /// Compile the recorded tape using LLVM ORC JIT.
+  bool compile_jit(bool optimize = true) {
+    bool ok = jit_engine_.compile(*this, optimize);
+    jit_enabled_ = ok;
+    return ok;
+  }
+
+  /// Check whether the tape has a compiled JIT kernel.
+  [[nodiscard]] bool is_jit_compiled() const noexcept {
+    return jit_engine_.is_compiled();
+  }
+
+  /// Enable or disable JIT evaluation (if compiled).
+  void set_jit_enabled(bool enabled) noexcept {
+    jit_enabled_ = enabled && jit_engine_.is_compiled();
+  }
+#endif
+
   /// Access the primal value stored at the given tape index; const version.
   /**
    * @param idx The tape index at which to access the primal value.
@@ -668,6 +708,16 @@ class Tape {
   internal::DynamicArray<detail::OpCode> ops_;
   /// Tape indices of operands per node.
   internal::DynamicArray<tape_index_t> operands_;
+
+#ifdef ADVENTURE_ENABLE_LLVM_JIT
+  /// The JIT engine used to compile the tape.
+  jit::TapeJITEngine<T> jit_engine_;
+  /// Whether JIT compilation is enabled.
+  bool jit_enabled_ = false;
+
+  // Grant JIT engine access to tape storage arrays.
+  friend class jit::TapeJITEngine<T>;
+#endif
 };
 
 /// Get a reference to the global thread-local tape instance.
