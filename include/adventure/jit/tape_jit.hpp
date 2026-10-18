@@ -397,6 +397,9 @@ class TapeJITEngine {
 
   static void emit_backward_function(llvm::Module &mod, llvm::LLVMContext &ctx,
                                      const Tape<T> &tape) {
+    const std::size_t num_nodes = tape.primals_.size();
+    if (num_nodes == 0) return;
+
     llvm::Type *scalarTy = get_scalar_type(ctx);
     llvm::Type *ptrTy = llvm::PointerType::getUnqual(ctx);
 
@@ -421,29 +424,67 @@ class TapeJITEngine {
       return builder.CreateLoad(scalarTy, ptr);
     };
 
-    auto loadAdj = [&](std::size_t idx) -> llvm::Value * {
-      llvm::Value *ptr =
-          builder.CreateGEP(scalarTy, adjBase, builder.getInt64(idx));
-      return builder.CreateLoad(scalarTy, ptr);
+    // Determine which nodes are referenced as operands by subsequent nodes.
+    // Nodes not referenced as operands by any child node are roots/outputs
+    // that may have been seeded externally in adjBase.
+    std::vector<bool> is_operand(num_nodes, false);
+    for (std::size_t op_i = 0; op_i < tape.operands_.size(); ++op_i) {
+      const std::size_t idx = tape.operands_[op_i];
+      if (idx < num_nodes) {
+        is_operand[idx] = true;
+      }
+    }
+
+    llvm::Value *zeroConst = llvm::ConstantFP::get(scalarTy, 0.0);
+
+    // Maintain adjoint accumulators purely as SSA values in LLVM registers.
+    std::vector<llvm::Value *> adjVal(num_nodes, nullptr);
+
+    auto getAdj = [&](std::size_t idx) -> llvm::Value * {
+      if (adjVal[idx] != nullptr) {
+        return adjVal[idx];
+      }
+      // If node is not consumed as an operand by any downstream node, or is
+      // explicitly an output (e.g. COPY), it carries an external seed from
+      // adjBase.
+      const detail::OpCode op = tape.ops_[idx];
+      if (op != detail::OpCode::CONSTANT &&
+          (!is_operand[idx] || op == detail::OpCode::COPY)) {
+        llvm::Value *ptr =
+            builder.CreateGEP(scalarTy, adjBase, builder.getInt64(idx));
+        adjVal[idx] = builder.CreateLoad(scalarTy, ptr);
+      } else {
+        adjVal[idx] = zeroConst;
+      }
+      return adjVal[idx];
     };
 
     auto addAdj = [&](std::size_t idx, llvm::Value *delta) {
-      llvm::Value *ptr =
-          builder.CreateGEP(scalarTy, adjBase, builder.getInt64(idx));
-      llvm::Value *cur = builder.CreateLoad(scalarTy, ptr);
-      llvm::Value *updated = builder.CreateFAdd(cur, delta);
-      builder.CreateStore(updated, ptr);
+      if (adjVal[idx] == nullptr) {
+        const detail::OpCode op = tape.ops_[idx];
+        if (op != detail::OpCode::CONSTANT &&
+            (!is_operand[idx] || op == detail::OpCode::COPY)) {
+          llvm::Value *ptr =
+              builder.CreateGEP(scalarTy, adjBase, builder.getInt64(idx));
+          llvm::Value *seed = builder.CreateLoad(scalarTy, ptr);
+          adjVal[idx] = builder.CreateFAdd(seed, delta);
+        } else {
+          adjVal[idx] = delta;
+        }
+      } else {
+        adjVal[idx] = builder.CreateFAdd(adjVal[idx], delta);
+      }
     };
 
     std::size_t arg_idx = tape.operands_.size();
 
-    for (std::size_t i = tape.primals_.size(); i-- > 0;) {
+    for (std::size_t i = num_nodes; i-- > 0;) {
       const detail::OpCode op = tape.ops_[i];
       if (op == detail::OpCode::CONSTANT || op == detail::OpCode::LEAF) {
         continue;
       }
 
-      llvm::Value *seed = loadAdj(i);
+      llvm::Value *seed = getAdj(i);
 
       switch (op) {
         case detail::OpCode::CONSTANT:
@@ -690,6 +731,17 @@ class TapeJITEngine {
           addAdj(hi, builder.CreateSelect(thirdActive, seed, zero));
           break;
         }
+      }
+    }
+
+    // Write back only the final accumulated gradients for LEAF (input) nodes to
+    // adjBase.
+    for (std::size_t i = 0; i < num_nodes; ++i) {
+      if (tape.ops_[i] == detail::OpCode::LEAF) {
+        llvm::Value *finalVal = adjVal[i] ? adjVal[i] : zeroConst;
+        llvm::Value *ptr =
+            builder.CreateGEP(scalarTy, adjBase, builder.getInt64(i));
+        builder.CreateStore(finalVal, ptr);
       }
     }
 
