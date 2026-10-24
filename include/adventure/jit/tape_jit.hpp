@@ -10,6 +10,7 @@
 
 #ifdef ADVENTURE_ENABLE_LLVM_JIT
 
+#include <llvm/ExecutionEngine/Orc/JITTargetMachineBuilder.h>
 #include <llvm/ExecutionEngine/Orc/LLJIT.h>
 #include <llvm/ExecutionEngine/Orc/ThreadSafeModule.h>
 #include <llvm/IR/IRBuilder.h>
@@ -86,6 +87,14 @@ class TapeJITEngine {
     initialize_llvm();
 
     auto jit_builder = llvm::orc::LLJITBuilder();
+    auto jtmb = llvm::orc::JITTargetMachineBuilder::detectHost();
+    if (jtmb) {
+      jtmb->setCodeGenOptLevel(llvm::CodeGenOptLevel::Aggressive);
+      jit_builder.setJITTargetMachineBuilder(std::move(*jtmb));
+    } else {
+      llvm::consumeError(jtmb.takeError());
+    }
+
     auto jit_or_err = jit_builder.create();
     if (!jit_or_err) {
       llvm::consumeError(jit_or_err.takeError());
