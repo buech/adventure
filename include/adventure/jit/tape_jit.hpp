@@ -19,6 +19,11 @@
 #include <llvm/IR/PassManager.h>
 #include <llvm/Passes/PassBuilder.h>
 #include <llvm/Support/TargetSelect.h>
+#include <llvm/Transforms/InstCombine/InstCombine.h>
+#include <llvm/Transforms/Scalar/EarlyCSE.h>
+#include <llvm/Transforms/Scalar/GVN.h>
+#include <llvm/Transforms/Scalar/Reassociate.h>
+#include <llvm/Transforms/Scalar/SimplifyCFG.h>
 
 #include <cmath>
 #include <cstddef>
@@ -174,8 +179,17 @@ class TapeJITEngine {
     pb.registerLoopAnalyses(lam);
     pb.crossRegisterProxies(lam, fam, cgam, mam);
 
-    llvm::ModulePassManager mpm =
-        pb.buildPerModuleDefaultPipeline(llvm::OptimizationLevel::O3);
+    // Target passes for straight-line AD DAGs: avoids full CGSCC/loop pipeline
+    // overhead.
+    llvm::FunctionPassManager fpm;
+    fpm.addPass(llvm::EarlyCSEPass(true /* enable MemorySSA */));
+    fpm.addPass(llvm::ReassociatePass());
+    fpm.addPass(llvm::GVNPass());
+    fpm.addPass(llvm::InstCombinePass());
+    fpm.addPass(llvm::SimplifyCFGPass());
+
+    llvm::ModulePassManager mpm;
+    mpm.addPass(llvm::createModuleToFunctionPassAdaptor(std::move(fpm)));
     mpm.run(mod, mam);
   }
 
