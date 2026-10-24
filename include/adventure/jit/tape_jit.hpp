@@ -203,7 +203,34 @@ class TapeJITEngine {
 
     llvm::BasicBlock *bb = llvm::BasicBlock::Create(ctx, "entry", fn);
     llvm::IRBuilder<> builder(bb);
+
     llvm::Value *primalsBase = fn->getArg(0);
+
+    // Pre-declare / cache math intrinsics and functions
+    llvm::Function *sinFn = llvm::Intrinsic::getOrInsertDeclaration(
+        &mod, llvm::Intrinsic::sin, {scalarTy});
+    llvm::Function *cosFn = llvm::Intrinsic::getOrInsertDeclaration(
+        &mod, llvm::Intrinsic::cos, {scalarTy});
+    llvm::Function *expFn = llvm::Intrinsic::getOrInsertDeclaration(
+        &mod, llvm::Intrinsic::exp, {scalarTy});
+    llvm::Function *logFn = llvm::Intrinsic::getOrInsertDeclaration(
+        &mod, llvm::Intrinsic::log, {scalarTy});
+    llvm::Function *log10Fn = llvm::Intrinsic::getOrInsertDeclaration(
+        &mod, llvm::Intrinsic::log10, {scalarTy});
+    llvm::Function *minFn = llvm::Intrinsic::getOrInsertDeclaration(
+        &mod, llvm::Intrinsic::minnum, {scalarTy});
+    llvm::Function *maxFn = llvm::Intrinsic::getOrInsertDeclaration(
+        &mod, llvm::Intrinsic::maxnum, {scalarTy});
+    llvm::Function *fabsFn = llvm::Intrinsic::getOrInsertDeclaration(
+        &mod, llvm::Intrinsic::fabs, {scalarTy});
+    llvm::Function *sqrtFn = llvm::Intrinsic::getOrInsertDeclaration(
+        &mod, llvm::Intrinsic::sqrt, {scalarTy});
+    llvm::Function *powFn = llvm::Intrinsic::getOrInsertDeclaration(
+        &mod, llvm::Intrinsic::pow, {scalarTy});
+    auto tanhFn = get_math_function(mod, ctx, scalarTy, "tanh", "tanhf");
+    auto tanFn = get_math_function(mod, ctx, scalarTy, "tan", "tanf");
+    auto atanFn = get_math_function(mod, ctx, scalarTy, "atan", "atanf");
+    auto cbrtFn = get_math_function(mod, ctx, scalarTy, "cbrt", "cbrtf");
 
     // Helper to load primals[idx]
     auto loadPrimal = [&](std::size_t idx) -> llvm::Value * {
@@ -267,8 +294,6 @@ class TapeJITEngine {
         case detail::OpCode::MIN: {
           tape_index_t lhs = tape.operands_[arg_idx++];
           tape_index_t rhs = tape.operands_[arg_idx++];
-          llvm::Function *minFn = llvm::Intrinsic::getOrInsertDeclaration(
-              &mod, llvm::Intrinsic::minnum, {scalarTy});
           res = builder.CreateCall(minFn, {loadPrimal(lhs), loadPrimal(rhs)});
           break;
         }
@@ -276,92 +301,72 @@ class TapeJITEngine {
         case detail::OpCode::MAX: {
           tape_index_t lhs = tape.operands_[arg_idx++];
           tape_index_t rhs = tape.operands_[arg_idx++];
-          llvm::Function *maxFn = llvm::Intrinsic::getOrInsertDeclaration(
-              &mod, llvm::Intrinsic::maxnum, {scalarTy});
           res = builder.CreateCall(maxFn, {loadPrimal(lhs), loadPrimal(rhs)});
           break;
         }
 
         case detail::OpCode::SIN: {
           tape_index_t p = tape.operands_[arg_idx++];
-          llvm::Function *sinFn = llvm::Intrinsic::getOrInsertDeclaration(
-              &mod, llvm::Intrinsic::sin, {scalarTy});
           res = builder.CreateCall(sinFn, {loadPrimal(p)});
           break;
         }
 
         case detail::OpCode::COS: {
           tape_index_t p = tape.operands_[arg_idx++];
-          llvm::Function *cosFn = llvm::Intrinsic::getOrInsertDeclaration(
-              &mod, llvm::Intrinsic::cos, {scalarTy});
           res = builder.CreateCall(cosFn, {loadPrimal(p)});
           break;
         }
 
         case detail::OpCode::EXP: {
           tape_index_t p = tape.operands_[arg_idx++];
-          llvm::Function *expFn = llvm::Intrinsic::getOrInsertDeclaration(
-              &mod, llvm::Intrinsic::exp, {scalarTy});
           res = builder.CreateCall(expFn, {loadPrimal(p)});
           break;
         }
 
         case detail::OpCode::LOG: {
           tape_index_t p = tape.operands_[arg_idx++];
-          llvm::Function *logFn = llvm::Intrinsic::getOrInsertDeclaration(
-              &mod, llvm::Intrinsic::log, {scalarTy});
           res = builder.CreateCall(logFn, {loadPrimal(p)});
           break;
         }
 
         case detail::OpCode::LOG10: {
           tape_index_t p = tape.operands_[arg_idx++];
-          llvm::Function *log10Fn = llvm::Intrinsic::getOrInsertDeclaration(
-              &mod, llvm::Intrinsic::log10, {scalarTy});
           res = builder.CreateCall(log10Fn, {loadPrimal(p)});
           break;
         }
 
         case detail::OpCode::TANH: {
           tape_index_t p = tape.operands_[arg_idx++];
-          auto tanhFn = get_math_function(mod, ctx, scalarTy, "tanh", "tanhf");
           res = builder.CreateCall(tanhFn, {loadPrimal(p)});
           break;
         }
 
         case detail::OpCode::TAN: {
           tape_index_t p = tape.operands_[arg_idx++];
-          auto tanFn = get_math_function(mod, ctx, scalarTy, "tan", "tanf");
           res = builder.CreateCall(tanFn, {loadPrimal(p)});
           break;
         }
 
         case detail::OpCode::ATAN: {
           tape_index_t p = tape.operands_[arg_idx++];
-          auto atanFn = get_math_function(mod, ctx, scalarTy, "atan", "atanf");
           res = builder.CreateCall(atanFn, {loadPrimal(p)});
           break;
         }
 
         case detail::OpCode::ABS: {
           tape_index_t p = tape.operands_[arg_idx++];
-          llvm::Function *fabsFn = llvm::Intrinsic::getOrInsertDeclaration(
-              &mod, llvm::Intrinsic::fabs, {scalarTy});
           res = builder.CreateCall(fabsFn, {loadPrimal(p)});
           break;
         }
 
         case detail::OpCode::SQRT: {
           tape_index_t p = tape.operands_[arg_idx++];
-          llvm::Function *sqrtFn = llvm::Intrinsic::getOrInsertDeclaration(
-              &mod, llvm::Intrinsic::sqrt, {scalarTy});
           res = builder.CreateCall(sqrtFn, {loadPrimal(p)});
           break;
         }
 
         case detail::OpCode::QBRT: {
           tape_index_t p = tape.operands_[arg_idx++];
-          auto cbrtFn = get_math_function(mod, ctx, scalarTy, "cbrt", "cbrtf");
           res = builder.CreateCall(cbrtFn, {loadPrimal(p)});
           break;
         }
@@ -375,8 +380,6 @@ class TapeJITEngine {
         case detail::OpCode::POW: {
           tape_index_t lhs = tape.operands_[arg_idx++];
           tape_index_t rhs = tape.operands_[arg_idx++];
-          llvm::Function *powFn = llvm::Intrinsic::getOrInsertDeclaration(
-              &mod, llvm::Intrinsic::pow, {scalarTy});
           res = builder.CreateCall(powFn, {loadPrimal(lhs), loadPrimal(rhs)});
           break;
         }
@@ -424,8 +427,25 @@ class TapeJITEngine {
 
     llvm::BasicBlock *bb = llvm::BasicBlock::Create(ctx, "entry", fn);
     llvm::IRBuilder<> builder(bb);
+
     llvm::Value *primalsBase = fn->getArg(0);
     llvm::Value *adjBase = fn->getArg(1);
+
+    // Pre-declare / cache math intrinsics and functions
+    llvm::Function *cosFn = llvm::Intrinsic::getOrInsertDeclaration(
+        &mod, llvm::Intrinsic::cos, {scalarTy});
+    llvm::Function *sinFn = llvm::Intrinsic::getOrInsertDeclaration(
+        &mod, llvm::Intrinsic::sin, {scalarTy});
+    llvm::Function *expFn = llvm::Intrinsic::getOrInsertDeclaration(
+        &mod, llvm::Intrinsic::exp, {scalarTy});
+    llvm::Function *logFn = llvm::Intrinsic::getOrInsertDeclaration(
+        &mod, llvm::Intrinsic::log, {scalarTy});
+    llvm::Function *sqrtFn = llvm::Intrinsic::getOrInsertDeclaration(
+        &mod, llvm::Intrinsic::sqrt, {scalarTy});
+    llvm::Function *powFn = llvm::Intrinsic::getOrInsertDeclaration(
+        &mod, llvm::Intrinsic::pow, {scalarTy});
+    auto tanhFn = get_math_function(mod, ctx, scalarTy, "tanh", "tanhf");
+    auto cbrtFn = get_math_function(mod, ctx, scalarTy, "cbrt", "cbrtf");
 
     auto loadPrimal = [&](std::size_t idx) -> llvm::Value * {
       llvm::Value *ptr =
@@ -508,8 +528,6 @@ class TapeJITEngine {
 
         case detail::OpCode::SIN: {
           const tape_index_t p = tape.operands_[--arg_idx];
-          llvm::Function *cosFn = llvm::Intrinsic::getOrInsertDeclaration(
-              &mod, llvm::Intrinsic::cos, {scalarTy});
           llvm::Value *cosVal = builder.CreateCall(cosFn, {loadPrimal(p)});
           addAdj(p, builder.CreateFMul(cosVal, seed));
           break;
@@ -517,8 +535,6 @@ class TapeJITEngine {
 
         case detail::OpCode::COS: {
           const tape_index_t p = tape.operands_[--arg_idx];
-          llvm::Function *sinFn = llvm::Intrinsic::getOrInsertDeclaration(
-              &mod, llvm::Intrinsic::sin, {scalarTy});
           llvm::Value *sinVal = builder.CreateCall(sinFn, {loadPrimal(p)});
           llvm::Value *negSin = builder.CreateFNeg(sinVal);
           addAdj(p, builder.CreateFMul(negSin, seed));
@@ -527,8 +543,6 @@ class TapeJITEngine {
 
         case detail::OpCode::EXP: {
           const tape_index_t p = tape.operands_[--arg_idx];
-          llvm::Function *expFn = llvm::Intrinsic::getOrInsertDeclaration(
-              &mod, llvm::Intrinsic::exp, {scalarTy});
           llvm::Value *expVal = builder.CreateCall(expFn, {loadPrimal(p)});
           addAdj(p, builder.CreateFMul(expVal, seed));
           break;
@@ -552,7 +566,6 @@ class TapeJITEngine {
 
         case detail::OpCode::TANH: {
           const tape_index_t p = tape.operands_[--arg_idx];
-          auto tanhFn = get_math_function(mod, ctx, scalarTy, "tanh", "tanhf");
           llvm::Value *t = builder.CreateCall(tanhFn, {loadPrimal(p)});
           llvm::Value *t2 = builder.CreateFMul(t, t);
           llvm::Value *one = llvm::ConstantFP::get(scalarTy, 1.0);
@@ -563,8 +576,6 @@ class TapeJITEngine {
 
         case detail::OpCode::TAN: {
           const tape_index_t p = tape.operands_[--arg_idx];
-          llvm::Function *cosFn = llvm::Intrinsic::getOrInsertDeclaration(
-              &mod, llvm::Intrinsic::cos, {scalarTy});
           llvm::Value *c = builder.CreateCall(cosFn, {loadPrimal(p)});
           llvm::Value *c2 = builder.CreateFMul(c, c);
           addAdj(p, builder.CreateFDiv(seed, c2));
@@ -598,8 +609,6 @@ class TapeJITEngine {
 
         case detail::OpCode::SQRT: {
           const tape_index_t p = tape.operands_[--arg_idx];
-          llvm::Function *sqrtFn = llvm::Intrinsic::getOrInsertDeclaration(
-              &mod, llvm::Intrinsic::sqrt, {scalarTy});
           llvm::Value *sqrtVal = builder.CreateCall(sqrtFn, {loadPrimal(p)});
           llvm::Value *half = llvm::ConstantFP::get(scalarTy, 0.5);
           llvm::Value *deriv = builder.CreateFDiv(half, sqrtVal);
@@ -609,7 +618,6 @@ class TapeJITEngine {
 
         case detail::OpCode::QBRT: {
           const tape_index_t p = tape.operands_[--arg_idx];
-          auto cbrtFn = get_math_function(mod, ctx, scalarTy, "cbrt", "cbrtf");
           llvm::Value *c = builder.CreateCall(cbrtFn, {loadPrimal(p)});
           llvm::Value *c2 = builder.CreateFMul(c, c);
           llvm::Value *three = llvm::ConstantFP::get(scalarTy, 3.0);
@@ -704,14 +712,10 @@ class TapeJITEngine {
           llvm::Value *one = llvm::ConstantFP::get(scalarTy, 1.0);
           llvm::Value *b_minus_1 = builder.CreateFSub(b, one);
 
-          llvm::Function *powFn = llvm::Intrinsic::getOrInsertDeclaration(
-              &mod, llvm::Intrinsic::pow, {scalarTy});
           llvm::Value *a_pow_bm1 = builder.CreateCall(powFn, {a, b_minus_1});
           llvm::Value *deriv_a = builder.CreateFMul(b, a_pow_bm1);
           addAdj(lhs, builder.CreateFMul(deriv_a, seed));
 
-          llvm::Function *logFn = llvm::Intrinsic::getOrInsertDeclaration(
-              &mod, llvm::Intrinsic::log, {scalarTy});
           llvm::Value *log_a = builder.CreateCall(logFn, {a});
           llvm::Value *deriv_b = builder.CreateFMul(loadPrimal(i), log_a);
           addAdj(rhs, builder.CreateFMul(deriv_b, seed));
