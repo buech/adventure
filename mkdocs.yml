@@ -1,0 +1,41 @@
+site_name: adventure
+site_url: https://example.com/
+repo_url: https://github.com/buech/adventure
+edit_uri: ""
+
+theme: readthedocs
+
+nav:
+  - "Home": "index.md"
+  - "Links": "adventure/links.md"
+  - "Classes":
+    - "Class List": "adventure/annotated.md"
+    - "Class Index": "adventure/classes.md"
+    - "Class Hierarchy": "adventure/hierarchy.md"
+    - "Class Members": "adventure/class_members.md"
+    - "Class Member Functions": "adventure/class_member_functions.md"
+    - "Class Member Variables": "adventure/class_member_variables.md"
+    - "Class Member Typedefs": "adventure/class_member_typedefs.md"
+    - "Class Member Enumerations": "adventure/class_member_enums.md"
+  - "Namespaces":
+    - "Namespace List": "adventure/namespaces.md"
+    - "Namespace Members": "adventure/namespace_members.md"
+    - "Namespace Member Functions": "adventure/namespace_member_functions.md"
+    - "Namespace Member Variables": "adventure/namespace_member_variables.md"
+    - "Namespace Member Typedefs": "adventure/namespace_member_typedefs.md"
+    - "Namespace Member Enumerations": "adventure/namespace_member_enums.md"
+  - "Functions": "adventure/functions.md"
+  - "Variables": "adventure/variables.md"
+  - "Macros": "adventure/macros.md"
+  - "Files": "adventure/files.md"
+
+plugins:
+  - search
+  - mkdoxy:
+      projects:
+        adventure:
+          src-dirs: include/
+          full-doc: True
+          doxy-cfg: # standard doxygen configuration (key: value)
+            FILE_PATTERNS: "*.cpp *.h*" # specify file patterns to filter out
+            RECURSIVE: True # recursive search in source directories
