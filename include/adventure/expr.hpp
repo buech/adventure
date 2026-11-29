@@ -16,7 +16,7 @@
 
 namespace adventure {
 
-// Forward declarations of expression node types
+// Forward declarations of expression node types.
 template <class T>
 struct ConstExpr;
 template <class Op, class L, class R, class T>
@@ -24,120 +24,185 @@ struct BinExpr;
 template <class Op, class E, class T>
 struct UnaryExpr;
 
+/// Base class for all expression types (via CRTP).
+/**
+ * @tparam Derived The type of the derived class.
+ * @tparam T The scalar (arithmetic) type this expression represents.
+ */
 template <class Derived, class T>
 struct ExprBase {
+  /// The scalar (arithmetic) type this expression represents.
   using scalar_type = T;
+  /// Access the value that this expression represents; const version.
+  /**
+   * @note May return by value or reference, depending on the derived class.
+   */
   constexpr ADVENTURE_STRONG_INLINE decltype(auto) value() const {
     return static_cast<const Derived &>(*this).value_impl();
   }
-
+  /// Access the value that this expression represents.
+  /**
+   * @note May return by value or reference, depending on the derived class.
+   */
   constexpr ADVENTURE_STRONG_INLINE decltype(auto) value() {
     return static_cast<Derived &>(*this).value_impl();
   }
-
+  /// Write derivative information using the given writer (functor).
+  /**
+   * @tparam Writer The type writer functor used to write derivative info.
+   * @param w The writer functor used to write derivative info.
+   * @param coeff A coefficient to scale this expression's coefficient with.
+   */
   template <class Writer>
   constexpr ADVENTURE_STRONG_INLINE void derivative(Writer &&w, T coeff) const {
     static_cast<const Derived &>(*this).derivative_impl(std::forward<Writer>(w),
                                                         coeff);
   }
-
+  /// Whether the lhs expression's value is equal to a scalar value.
   constexpr friend ADVENTURE_STRONG_INLINE bool operator==(const ExprBase &l,
                                                            T r) {
     return l.value() == r;
   }
+  /// Whether the lhs expression's value is not equal to a scalar value.
   constexpr friend ADVENTURE_STRONG_INLINE bool operator!=(const ExprBase &l,
                                                            T r) {
     return l.value() != r;
   }
+  /// Whether the lhs expression's value is smaller than a scalar value.
   constexpr friend ADVENTURE_STRONG_INLINE bool operator<(const ExprBase &l,
                                                           T r) {
     return l.value() < r;
   }
+  /// Whether the lhs expression's value is smaller or equal to a scalar value.
   constexpr friend ADVENTURE_STRONG_INLINE bool operator<=(const ExprBase &l,
                                                            T r) {
     return l.value() <= r;
   }
+  /// Whether the lhs expression's value is larger than a scalar value.
   constexpr friend ADVENTURE_STRONG_INLINE bool operator>(const ExprBase &l,
                                                           T r) {
     return l.value() > r;
   }
+  /// Whether the lhs expression's value is larger or equal to a scalar value.
   constexpr friend ADVENTURE_STRONG_INLINE bool operator>=(const ExprBase &l,
                                                            T r) {
     return l.value() >= r;
   }
-
+  /// Whether a scalar value is equal to rhs expression's value.
   constexpr friend ADVENTURE_STRONG_INLINE bool operator==(T l,
                                                            const ExprBase &r) {
     return l == r.value();
   }
+  /// Whether a scalar value is not equal to rhs expression's value.
   constexpr friend ADVENTURE_STRONG_INLINE bool operator!=(T l,
                                                            const ExprBase &r) {
     return l != r.value();
   }
+  /// Whether a scalar value is smaller than rhs expression's value.
   constexpr friend ADVENTURE_STRONG_INLINE bool operator<(T l,
                                                           const ExprBase &r) {
     return l < r.value();
   }
+  /// Whether a scalar value is smaller or equal to rhs expression's value.
   constexpr friend ADVENTURE_STRONG_INLINE bool operator<=(T l,
                                                            const ExprBase &r) {
     return l <= r.value();
   }
+  /// Whether a scalar value is larger than rhs expression's value.
   constexpr friend ADVENTURE_STRONG_INLINE bool operator>(T l,
                                                           const ExprBase &r) {
     return l > r.value();
   }
+  /// Whether a scalar value is larger or equal to rhs expression's value.
   constexpr friend ADVENTURE_STRONG_INLINE bool operator>=(T l,
                                                            const ExprBase &r) {
     return l >= r.value();
   }
 };
 
+/// Type trait giving the number of parent nodes of an expression.
+/**
+ * @tparam E The expression whose number of parents to check.
+ */
 template <class E>
 struct parent_count;  // primary template (undefined)
 
+/// Specialization for #ConstExpr; always 0.
 template <class T>
 struct parent_count<ConstExpr<T>> : std::integral_constant<std::size_t, 0> {};
 
+/// Specialization for #BinExpr; sum of both expression's number of parents.
 template <class Op, class L, class R, class T>
 struct parent_count<BinExpr<Op, L, R, T>>
     : std::integral_constant<std::size_t, parent_count<L>::value +
                                               parent_count<R>::value> {};
 
+/// Specialization for #UnaryExpr.
 template <class Op, class E, class T>
 struct parent_count<UnaryExpr<Op, E, T>> : parent_count<E> {};
 
+/// Expression representing an AD constant/passive value.
+/**
+ * @tparam T The scalar/arithmetic type that this expression represents.
+ */
 template <class T>
 struct ConstExpr : ExprBase<ConstExpr<T>, T> {
+  /// The type used to store this expression within child expressions.
   using StorageType = ConstExpr<T>;
-
+  /// The value that this expression represents.
   T v_;
-
+  /// Construct a constant expression from a given value.
   constexpr explicit ConstExpr(T v) : v_(v) {}
-
+  /// Implementation of the value access for this expression type.
   constexpr ADVENTURE_STRONG_INLINE T value_impl() const noexcept { return v_; }
-
+  /// Implementation of derivative writing for this expression type; a no-op.
   template <class Writer>
   constexpr ADVENTURE_STRONG_INLINE void derivative_impl(Writer &&,
                                                          T) const noexcept {}
 };
 
+/// Expression representing an operation with two inputs.
+/**
+ * @tparam Op The (binary) operation that this expression represents, e.g.
+ *  addition, subtraction, multiplication, etc.
+ * @tparam L The type of the lhs input expression of the binary expression.
+ * @tparam R The type of the rhs input expression of the binary expression.
+ * @tparam T The scalar/arithmetic type that this expression represents.
+ */
 template <class Op, class L, class R, class T>
 struct BinExpr : ExprBase<BinExpr<Op, L, R, T>, T> {
+  /// The type used to store this expression within child expressions.
   using StorageType = BinExpr<Op, L, R, T>;
-
+  /// The lhs input expression of this binary expression.
   typename L::StorageType lhs_;
+  /// The rhs input expression of this binary expression.
   typename R::StorageType rhs_;
+  /// The value of the lhs expression.
   T vLhs_;
+  /// The value of the rhs expression.
   T vRhs_;
 
+  /// Construct a binary expression from two parent expressions.
+  /**
+   * @tparam L_ The type of the lhs input expression of the binary expression.
+   * @tparam R_ The type of the rhs input expression of the binary expression.
+   * @param l A reference to the lhs input expression of the binary expression.
+   * @param r A reference to the rhs input expression of the binary expression.
+   */
   template <class L_, class R_>
   BinExpr(L_ &l, R_ &r)
       : lhs_(l), rhs_(r), vLhs_(lhs_.value()), vRhs_(rhs_.value()) {}
 
+  /// Implementation of the value access for this expression type.
   constexpr ADVENTURE_STRONG_INLINE T value_impl() const noexcept {
     return Op::template value<T>(vLhs_, vRhs_);
   }
 
+  /// Implementation of derivative writing for this expression type.
+  /**
+   * The expression tree is evaluated depth-first, starting with the lhs
+   * expression.
+   */
   template <class Writer>
   constexpr ADVENTURE_STRONG_INLINE void derivative_impl(
       Writer &&w, T coeff) const noexcept {
@@ -153,26 +218,42 @@ struct BinExpr : ExprBase<BinExpr<Op, L, R, T>, T> {
   }
 };
 
-/// Lift scalars into the expression system.
+/// Lifts scalars into the expression system.
 template <class T>
 constexpr ADVENTURE_STRONG_INLINE auto as_expr(T v) noexcept {
   return ConstExpr<T>(v);
 }
 
+/// Expression representing an operation with one input.
+/**
+ * @tparam Op The unary operation that this expression represents, e.g.
+ *  sin, cos, log, etc.
+ * @tparam E The type of the input expression of the unary expression.
+ * @tparam T The scalar/arithmetic type that this expression represents.
+ */
 template <class Op, class E, class T>
 struct UnaryExpr : ExprBase<UnaryExpr<Op, E, T>, T> {
+  /// The type used to store this expression within child expressions.
   using StorageType = UnaryExpr<Op, E, T>;
-
+  /// The input expression of this unary expression.
   typename E::StorageType expr_;
+  /// The value of the input expression.
   T v_;
 
+  /// Construct a unary expression from an input expression.
+  /**
+   * @tparam E_ The type of the input expression of the unary expression.
+   * @param e The input expression of the unary expression.
+   */
   template <class E_>
   explicit UnaryExpr(E_ &e) : expr_(e), v_(expr_.value()) {}
 
+  /// Implementation of the value access for this expression type.
   constexpr ADVENTURE_STRONG_INLINE T value_impl() const noexcept {
     return Op::template value<T>(v_);
   }
 
+  /// Implementation of derivative writing for this expression type.
   template <class Writer>
   constexpr ADVENTURE_STRONG_INLINE void derivative_impl(
       Writer &&w, T coeff) const noexcept {

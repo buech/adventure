@@ -18,9 +18,15 @@
 
 namespace adventure {
 
+/// An edge connecting two nodes in the taped graph.
+/**
+ * @tparam T The scalar type used to store derivative coefficients.
+ */
 template <typename T>
 struct Edge {
+  /// The index of the parent node.
   index_t parent;
+  /// The partial derivative of the operation with respect to the parent.
   T coeff;
 };
 
@@ -31,8 +37,6 @@ struct Edge {
 template <typename T>
 class Tape {
  public:
-  Tape() = default;
-
   /// Type used for tape indices.
   using index_type = index_t;
 
@@ -43,21 +47,24 @@ class Tape {
   /// Adjoint values per node.
   internal::DynamicArray<T> adj;
 
+  /// Get a reference to the global thread-local tape instance.
   static Tape &get_tape() {
     static ADVENTURE_THREAD_LOCAL Tape tape;
     return tape;
   }
 
+  Tape() = default;
   Tape(const Tape &) = delete;
   void operator=(const Tape &) = delete;
 
-  /// Get the current tape size (number of nodes).
+  /// Get the current number of nodes.
   std::size_t size() const noexcept { return arities.size(); }
 
   /// Maximum representable index value.
   static constexpr index_type max_index =
       std::numeric_limits<index_type>::max();
 
+  /// Add a leaf node (no parents/incoming edges) to the tape.
   ADVENTURE_STRONG_INLINE index_type add_leaf() noexcept {
     // The index that this node will receive.
     std::size_t next = arities.size();
@@ -72,6 +79,12 @@ class Tape {
     return static_cast<index_type>(next);
   }
 
+  /// Add a unary node (one parent/incoming edge) to the tape.
+  /**
+   * @param p The tape index of the parent node.
+   * @param c The partial derivative of the unary operation with respect to the
+   *  given parent.
+   */
   ADVENTURE_STRONG_INLINE index_type add_unary(index_type p, T c) noexcept {
     // The index that this node will receive.
     std::size_t next = arities.size();
@@ -89,6 +102,12 @@ class Tape {
     return static_cast<index_type>(next);
   }
 
+  /// Register an input variable on this tape.
+  /**
+   * @tparam U The type of the variable to register.
+   * @param var The variable to register.
+   * @return The tape index of the registered variable.
+   */
   template <typename U>
   index_t register_input(U &var) {
     var.idx = add_leaf();
@@ -96,6 +115,12 @@ class Tape {
     return var.idx;
   }
 
+  /// Register an output variable on this tape.
+  /**
+   * @tparam U The type of the variable to register.
+   * @param var The variable to register.
+   * @return The tape index of the registered variable.
+   */
   template <typename U>
   index_t register_output(U &var) {
     if (!var.is_active())
@@ -106,6 +131,7 @@ class Tape {
     return var.idx;
   }
 
+  /// Reset all adjoints to zero.
   void reset_adj() noexcept {
     for (std::size_t i = 0; i < adj.size(); ++i) adj[i] = T(0);
   }
@@ -117,12 +143,22 @@ class Tape {
     adj.clear();
   }
 
+  /// Reserve space for the given number of nodes and edges on the tape.
+  /**
+   * @param nNodes The number of nodes to reserve space for.
+   * @param nEdges The number of edges to reserve space for.
+   */
   void reserve(std::size_t nNodes, std::size_t nEdges) noexcept {
     arities.reserve(nNodes);
     edges.reserve(nEdges);
     adj.reserve(nNodes);
   }
 
+  /// Evaluate the tape in reverse mode.
+  /**
+   * Accumulates the partial derivatives of all operations with respect to their
+   * inputs into each nodes adjoint storage.
+   */
   void backward() noexcept {
     const std::size_t node_cnt = arities.size();
     std::size_t edge = edges.size();  // one past last edge
@@ -142,10 +178,22 @@ class Tape {
     }
   }
 
+  /// Access the adjoint value stored at the given tape index; const version.
+  /**
+   * @param idx The tape index at which to access the adjoint value.
+   */
   const T &adj_at(index_type idx) const noexcept { return adj[idx]; }
+  /// Access the adjoint value stored at the given tape index.
+  /**
+   * @param idx The tape index at which to access the adjoint value.
+   */
   T &adj_at(index_type idx) noexcept { return adj[idx]; }
 };
 
+/// Get a reference to the global thread-local tape instance.
+/**
+ * @tparam T The scalar/arithmetic type for which to access the tape instance.
+ */
 template <typename T>
 Tape<T> &get_tape() {
   return Tape<T>::get_tape();
