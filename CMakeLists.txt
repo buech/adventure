@@ -5,7 +5,7 @@
 # SPDX-License-Identifier: Apache-2.0 OR MIT
 
 cmake_minimum_required(VERSION 3.18)
-project(adventure LANGUAGES CXX)
+project(adventure VERSION 0.2.2 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -34,10 +34,8 @@ export(TARGETS adventure
 
 # Create package version file
 include(CMakePackageConfigHelpers)
-set(adventure_VERSION 0.2.2)
 write_basic_package_version_file(
     "${CMAKE_CURRENT_BINARY_DIR}/cmake/adventureConfigVersion.cmake"
-    VERSION ${adventure_VERSION}
     COMPATIBILITY SameMajorVersion)
 
 # Configure the package config file
