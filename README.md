@@ -38,6 +38,9 @@ int main() {
   std::cout << "x.grad() = " << dx << std::endl;
 }
 ```
+Visit [Read the Docs](https://adventure-autodiff.readthedocs.io/en/latest/) for
+the full documentation.
+
 ## Building and Running Tests and Benchmarks
 ### Build
 Configure and build in a separate directory:
@@ -57,6 +60,22 @@ ctest --test-dir build --output-on-failure
 ### Benchmarks
 Benchmarks are optional but enabled by default. After building, run the
 benchmark executables in `build/benchmarks/` (e.g. `benchmark_ad`).
+
+### Documentation
+Documentation uses Doxygen and [mkdocs](https://www.mkdocs.org/) with
+[mkdoxy](https://mkdoxy.kubaandrysek.cz/) to generate Markdown files from the
+Doxygen output and can be built by running
+```bash
+mkdocs build
+```
+from the root of the repository. This will build the documentation site under
+`site/`.
+
+Pure Doxygen can be built using
+```bash
+cmake --build build --target doc
+```
+which will put the documentation into `build/docs/`.
 
 ## License
 adventure is licensed under the Apache License, Version 2.0 (see
