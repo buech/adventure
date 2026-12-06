@@ -1,12 +1,12 @@
 version: 2
 
-conda:
-  environment: docs/environment.yml
-
 build:
   os: ubuntu-26.04
+  apt_packages:
+    - cmake
+    - doxygen
   tools:
-    python: "mambaforge-latest"
+    python: "3.14"
   jobs:
     build:
       html:
