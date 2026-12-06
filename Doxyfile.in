@@ -22,10 +22,12 @@ EXTRACT_LOCAL_METHODS  = YES
 EXTRACT_ANON_NSPACES   = YES
 
 # Input
-INPUT                  = "@PROJECT_SOURCE_DIR@/include"
+INPUT                  = "@PROJECT_SOURCE_DIR@/README.md" \
+                         "@PROJECT_SOURCE_DIR@/include"
 FILE_PATTERNS          = *.hpp *.h *.cpp *.c
 RECURSIVE              = YES
 EXCLUDE                = 
+USE_MDFILE_AS_MAINPAGE = @PROJECT_SOURCE_DIR@/README.md
 
 # Output formats
 GENERATE_HTML          = YES
