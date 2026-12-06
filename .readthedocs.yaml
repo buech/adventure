@@ -1,12 +1,13 @@
 version: 2
+
 build:
   os: ubuntu-26.04
   tools:
     python: "3.14"
-
-mkdocs:
-  configuration: mkdocs.yml
-
-python:
-  install:
-  - requirements: docs/requirements.txt
+  jobs:
+    build:
+      html:
+        - cmake -S . -B build -DADVENTURE_BUILD_TESTS=off -DADVENTURE_BUILD_BENCHMARKS=off -DADVENTURE_BUILD_DOCS=on
+        - cmake --build build --target doc
+        - mkdir -p $READTHEDOCS_OUTPUT/
+        - cp -r build/docs/html $READTHEDOCS_OUTPUT/
