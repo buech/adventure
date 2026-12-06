@@ -47,7 +47,8 @@ HTML_HEADER            = @PROJECT_SOURCE_DIR@/docs/header.html
 HTML_COLORSTYLE        = LIGHT
 HTML_COPY_CLIPBOARD    = NO
 
-HTML_EXTRA_STYLESHEET  = @AWESOME_CSS_DIR@/doxygen-awesome.css \
+HTML_EXTRA_STYLESHEET  = @PROJECT_SOURCE_DIR@/docs/custom.css \
+                         @AWESOME_CSS_DIR@/doxygen-awesome.css \
                          @AWESOME_CSS_DIR@/doxygen-awesome-sidebar-only.css \
                          @AWESOME_CSS_DIR@/doxygen-awesome-sidebar-only-darkmode-toggle.css
 
