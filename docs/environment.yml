@@ -1,0 +1,9 @@
+name: adventure-doxygen
+
+channels:
+  - conda-forge
+
+dependencies:
+  - cmake
+  - ninja
+  - doxygen
