@@ -82,6 +82,16 @@ endif()
 if(ADVENTURE_BUILD_DOCS)
     find_package(Doxygen)
     if(DOXYGEN_FOUND)
+        include(FetchContent)
+
+        FetchContent_Declare(
+            doxygen-awesome-css
+            DOWNLOAD_EXTRACT_TIMESTAMP ON
+            URL https://github.com/jothepro/doxygen-awesome-css/archive/refs/heads/main.zip
+        )
+        FetchContent_MakeAvailable(doxygen-awesome-css)
+        FetchContent_GetProperties(doxygen-awesome-css SOURCE_DIR AWESOME_CSS_DIR)
+
         # Configure Doxygen input file
         set(DOXYGEN_IN ${CMAKE_CURRENT_SOURCE_DIR}/Doxyfile.in)
         set(DOXYGEN_OUT ${CMAKE_CURRENT_BINARY_DIR}/Doxyfile)

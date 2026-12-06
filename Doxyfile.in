@@ -22,10 +22,12 @@ EXTRACT_LOCAL_METHODS  = YES
 EXTRACT_ANON_NSPACES   = YES
 
 # Input
-INPUT                  = "@PROJECT_SOURCE_DIR@/include"
+INPUT                  = "@PROJECT_SOURCE_DIR@/README.md" \
+                         "@PROJECT_SOURCE_DIR@/include"
 FILE_PATTERNS          = *.hpp *.h *.cpp *.c
 RECURSIVE              = YES
 EXCLUDE                = 
+USE_MDFILE_AS_MAINPAGE = @PROJECT_SOURCE_DIR@/README.md
 
 # Output formats
 GENERATE_HTML          = YES
@@ -40,6 +42,23 @@ HTML_FILE_EXTENSION    = .html
 HTML_COLORSTYLE_HUE    = 220
 HTML_COLORSTYLE_SAT    = 100
 HTML_COLORSTYLE_GAMMA  = 80
+
+HTML_HEADER            = @PROJECT_SOURCE_DIR@/docs/header.html
+HTML_COLORSTYLE        = LIGHT
+HTML_COPY_CLIPBOARD    = NO
+
+HTML_EXTRA_STYLESHEET  = @PROJECT_SOURCE_DIR@/docs/custom.css \
+                         @AWESOME_CSS_DIR@/doxygen-awesome.css \
+                         @AWESOME_CSS_DIR@/doxygen-awesome-sidebar-only.css \
+                         @AWESOME_CSS_DIR@/doxygen-awesome-sidebar-only-darkmode-toggle.css
+
+HTML_EXTRA_FILES       = @AWESOME_CSS_DIR@/doxygen-awesome-darkmode-toggle.js \
+                         @AWESOME_CSS_DIR@/doxygen-awesome-fragment-copy-button.js \
+                         @AWESOME_CSS_DIR@/doxygen-awesome-interactive-toc.js
+
+GENERATE_TREEVIEW      = YES # required!
+DISABLE_INDEX          = NO
+FULL_SIDEBAR           = NO
 
 # Miscellaneous options
 QUIET                  = NO
