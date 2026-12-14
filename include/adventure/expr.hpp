@@ -203,12 +203,12 @@ struct BinExpr : ExprBase<BinExpr<Op, L, R, T>, T> {
   constexpr ADVENTURE_STRONG_INLINE void derivative_impl(
       Writer &&w, T coeff) const noexcept {
     if constexpr (parent_count<L>::value != 0) {
-      T left_coeff = coeff * Op::coeff_left(lhs_.value(), rhs_.value());
+      const T left_coeff = coeff * Op::coeff_left(lhs_.value(), rhs_.value());
       lhs_.derivative(w, left_coeff);
     }
 
     if constexpr (parent_count<R>::value != 0) {
-      T right_coeff = coeff * Op::coeff_right(lhs_.value(), rhs_.value());
+      const T right_coeff = coeff * Op::coeff_right(lhs_.value(), rhs_.value());
       rhs_.derivative(w, right_coeff);
     }
   }
@@ -252,7 +252,7 @@ struct UnaryExpr : ExprBase<UnaryExpr<Op, E, T>, T> {
   constexpr ADVENTURE_STRONG_INLINE void derivative_impl(
       Writer &&w, T coeff) const noexcept {
     if constexpr (parent_count<E>::value != 0) {
-      T factor = coeff * Op::derivative(expr_.value());
+      const T factor = coeff * Op::derivative(expr_.value());
       expr_.derivative(w, factor);
     }
   }
