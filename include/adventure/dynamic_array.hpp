@@ -111,7 +111,7 @@ class DynamicArray {
   void reserve(size_type n) {
     if (n <= cap_) return;
 
-    std::size_t bytes = n * sizeof(T);
+    const std::size_t bytes = n * sizeof(T);
     void *raw = std::realloc(raw_buf_, bytes);
     if (!raw) throw std::bad_alloc();
 
@@ -127,7 +127,7 @@ class DynamicArray {
   void ensure_capacity() {
     if constexpr (!std::is_same_v<GrowthStrategy, NoGrowth>) {
       if (sz_ == cap_) [[unlikely]] {
-        size_type new_cap = cap_ ? cap_ * 2 : 1;
+        const size_type new_cap = cap_ ? cap_ * 2 : 1;
         reserve(new_cap);
       }
     }
