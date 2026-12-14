@@ -288,7 +288,7 @@ constexpr Tape<T> *get_tape_ptr(const ConstExpr<T> &) noexcept {
 /// Get the tape pointer of an #adventure::UnaryExpr.
 template <class Op, class E, class T>
 constexpr Tape<T> *get_tape_ptr(const UnaryExpr<Op, E, T> &e) noexcept {
-  return get_tape_ptr(e.expr_);
+  return get_tape_ptr(e.first);
 }
 
 /// Get the tape pointer of an #adventure::BinExpr.
@@ -299,10 +299,11 @@ constexpr Tape<T> *get_tape_ptr(const UnaryExpr<Op, E, T> &e) noexcept {
  */
 template <class Op, class L, class R, class T>
 constexpr Tape<T> *get_tape_ptr(const BinExpr<Op, L, R, T> &e) noexcept {
-  auto *a = get_tape_ptr(e.lhs_);
-  auto *b = get_tape_ptr(e.rhs_);
+  auto *a = get_tape_ptr(e.first);
+  auto *b = get_tape_ptr(e.second);
   assert((!a || !b || a == b) &&
-         "Tape pointers of lhs and rhs of binary expression do not match.");
+         "Tape pointers of first and second operand of binary expression do "
+         "not match.");
   return a ? a : b;
 }
 
