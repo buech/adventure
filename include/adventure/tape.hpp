@@ -58,14 +58,14 @@ class Tape {
   void operator=(const Tape &) = delete;
 
   /// Get the current number of nodes.
-  std::size_t size() const noexcept { return arities.size(); }
+  std::size_t size() const { return arities.size(); }
 
   /// Maximum representable index value.
   static constexpr index_type max_index =
       std::numeric_limits<index_type>::max();
 
   /// Add a leaf node (no parents/incoming edges) to the tape.
-  ADVENTURE_STRONG_INLINE index_type add_leaf() noexcept {
+  ADVENTURE_STRONG_INLINE index_type add_leaf() {
     // The index that this node will receive.
     std::size_t next = arities.size();
     assert(next <= static_cast<std::size_t>(max_index) &&
@@ -85,7 +85,7 @@ class Tape {
    * @param c The partial derivative of the unary operation with respect to the
    *  given parent.
    */
-  ADVENTURE_STRONG_INLINE index_type add_unary(index_type p, T c) noexcept {
+  ADVENTURE_STRONG_INLINE index_type add_unary(index_type p, T c) {
     // The index that this node will receive.
     std::size_t next = arities.size();
     assert(next <= static_cast<std::size_t>(max_index) &&
@@ -132,12 +132,12 @@ class Tape {
   }
 
   /// Reset all adjoints to zero.
-  void reset_adj() noexcept {
+  void reset_adj() {
     for (std::size_t i = 0; i < adj.size(); ++i) adj[i] = T(0);
   }
 
   /// Clear all recorded operations.
-  void clear() noexcept {
+  void clear() {
     arities.clear();
     edges.clear();
     adj.clear();
@@ -148,7 +148,7 @@ class Tape {
    * @param nNodes The number of nodes to reserve space for.
    * @param nEdges The number of edges to reserve space for.
    */
-  void reserve(std::size_t nNodes, std::size_t nEdges) noexcept {
+  void reserve(std::size_t nNodes, std::size_t nEdges) {
     arities.reserve(nNodes);
     edges.reserve(nEdges);
     adj.reserve(nNodes);
@@ -159,7 +159,7 @@ class Tape {
    * Accumulates the partial derivatives of all operations with respect to their
    * inputs into each nodes adjoint storage.
    */
-  void backward() noexcept {
+  void backward() {
     const std::size_t node_cnt = arities.size();
     std::size_t edge = edges.size();  // one past last edge
 
@@ -182,12 +182,12 @@ class Tape {
   /**
    * @param idx The tape index at which to access the adjoint value.
    */
-  const T &adj_at(index_type idx) const noexcept { return adj[idx]; }
+  const T &adj_at(index_type idx) const { return adj[idx]; }
   /// Access the adjoint value stored at the given tape index.
   /**
    * @param idx The tape index at which to access the adjoint value.
    */
-  T &adj_at(index_type idx) noexcept { return adj[idx]; }
+  T &adj_at(index_type idx) { return adj[idx]; }
 };
 
 /// Get a reference to the global thread-local tape instance.

@@ -154,13 +154,10 @@ struct ConstExpr : ExprBase<ConstExpr<T>, T> {
   /// Construct a constant expression from a given value.
   constexpr explicit ConstExpr(T v) : result(v) {}
   /// Implementation of the value access for this expression type.
-  constexpr ADVENTURE_STRONG_INLINE T value_impl() const noexcept {
-    return result;
-  }
+  constexpr ADVENTURE_STRONG_INLINE T value_impl() const { return result; }
   /// Implementation of derivative writing for this expression type; a no-op.
   template <class Writer>
-  constexpr ADVENTURE_STRONG_INLINE void derivative_impl(Writer &&,
-                                                         T) const noexcept {}
+  constexpr ADVENTURE_STRONG_INLINE void derivative_impl(Writer &&, T) const {}
 };
 
 /// Expression representing an operation with two inputs.
@@ -202,9 +199,7 @@ struct BinExpr : ExprBase<BinExpr<Op, First, Second, T>, T> {
         result(Op::value(first.value(), second.value())) {}
 
   /// Implementation of the value access for this expression type.
-  constexpr ADVENTURE_STRONG_INLINE T value_impl() const noexcept {
-    return result;
-  }
+  constexpr ADVENTURE_STRONG_INLINE T value_impl() const { return result; }
 
   /// Implementation of derivative writing for this expression type.
   /**
@@ -212,8 +207,8 @@ struct BinExpr : ExprBase<BinExpr<Op, First, Second, T>, T> {
    * (left-most) input expression.
    */
   template <class Writer>
-  constexpr ADVENTURE_STRONG_INLINE void derivative_impl(
-      Writer &&w, T coeff) const noexcept {
+  constexpr ADVENTURE_STRONG_INLINE void derivative_impl(Writer &&w,
+                                                         T coeff) const {
     if constexpr (parent_count<First>::value != 0) {
       const T left_coeff =
           coeff * Op::coeff_left(first.value(), second.value());
@@ -230,7 +225,7 @@ struct BinExpr : ExprBase<BinExpr<Op, First, Second, T>, T> {
 
 /// Lifts scalars into the expression system.
 template <class T>
-constexpr ADVENTURE_STRONG_INLINE auto as_expr(T v) noexcept {
+constexpr ADVENTURE_STRONG_INLINE auto as_expr(T v) {
   return ConstExpr<T>(v);
 }
 
@@ -260,14 +255,12 @@ struct UnaryExpr : ExprBase<UnaryExpr<Op, First, T>, T> {
   explicit UnaryExpr(E_ &e) : first(e), result(Op::value(first.value())) {}
 
   /// Implementation of the value access for this expression type.
-  constexpr ADVENTURE_STRONG_INLINE T value_impl() const noexcept {
-    return result;
-  }
+  constexpr ADVENTURE_STRONG_INLINE T value_impl() const { return result; }
 
   /// Implementation of derivative writing for this expression type.
   template <class Writer>
-  constexpr ADVENTURE_STRONG_INLINE void derivative_impl(
-      Writer &&w, T coeff) const noexcept {
+  constexpr ADVENTURE_STRONG_INLINE void derivative_impl(Writer &&w,
+                                                         T coeff) const {
     if constexpr (parent_count<First>::value != 0) {
       const T factor = coeff * Op::derivative(first.value());
       first.derivative(w, factor);

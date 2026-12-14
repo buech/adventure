@@ -59,7 +59,7 @@ class DynamicArray {
   using const_pointer = const T *;
 
   /// Default constructor.
-  constexpr DynamicArray() noexcept = default;
+  constexpr DynamicArray() = default;
 
   /// Construct an array with a given initial capacity (NOT size).
   /**
@@ -73,7 +73,7 @@ class DynamicArray {
   DynamicArray &operator=(const DynamicArray &) = delete;
 
   /// Move-construct an array from another array; invalidates other.
-  DynamicArray(DynamicArray &&other) noexcept
+  DynamicArray(DynamicArray &&other)
       : raw_buf_(std::move(other.raw_buf_)),
         buf_(other.buf_),
         sz_(other.sz_),
@@ -84,7 +84,7 @@ class DynamicArray {
   }
 
   /// Move-assign an array from another array; invalidates other.
-  DynamicArray &operator=(DynamicArray &&other) noexcept {
+  DynamicArray &operator=(DynamicArray &&other) {
     if (this != &other) {
       raw_buf_ = std::move(other.raw_buf_);
       buf_ = other.buf_;
@@ -99,14 +99,14 @@ class DynamicArray {
   }
 
   /// Default destructor; memory is freed by unique_ptr.
-  ~DynamicArray() noexcept = default;
+  ~DynamicArray() = default;
 
   /// Get the current size of this array.
-  constexpr size_type size() const noexcept { return sz_; }
+  constexpr size_type size() const { return sz_; }
   /// Get the current capacity of this array.
-  constexpr size_type capacity() const noexcept { return cap_; }
+  constexpr size_type capacity() const { return cap_; }
   /// Check whether this array is empty or not.
-  constexpr bool empty() const noexcept { return sz_ == 0; }
+  constexpr bool empty() const { return sz_ == 0; }
 
   /// Ensure that at least `n` elements can be stored.
   /**
@@ -150,14 +150,14 @@ class DynamicArray {
   }
 
   /// Adds an element to end of the array.
-  ADVENTURE_STRONG_INLINE void push_back(const T &v) noexcept {
+  ADVENTURE_STRONG_INLINE void push_back(const T &v) {
     ensure_capacity();
     new (&buf_[sz_]) T(v);
     ++sz_;
   }
 
   /// Adds an element to end of the array; move-constructs the element in place.
-  ADVENTURE_STRONG_INLINE void push_back(T &&v) noexcept {
+  ADVENTURE_STRONG_INLINE void push_back(T &&v) {
     ensure_capacity();
     new (&buf_[sz_]) T(std::move(v));
     ++sz_;
@@ -170,7 +170,7 @@ class DynamicArray {
    * @param args The arguments to pass to the new element's constructor.
    */
   template <class... Args>
-  ADVENTURE_STRONG_INLINE T &emplace_back(Args &&...args) noexcept {
+  ADVENTURE_STRONG_INLINE T &emplace_back(Args &&...args) {
     ensure_capacity();
     new (&buf_[sz_]) T(std::forward<Args>(args)...);
     ++sz_;
@@ -182,13 +182,13 @@ class DynamicArray {
    * Merely resets the array's size, because the elements are trivially
    * destructible.
    */
-  void clear() noexcept { sz_ = 0; }
+  void clear() { sz_ = 0; }
 
   /// Resize the array.
   /**
    * @param n The new number of elements.
    */
-  void resize(size_type n) noexcept {
+  void resize(size_type n) {
     if (n > cap_) reserve(n);
     if (n > sz_) {
       for (size_type i = sz_; i < n; ++i) {
@@ -203,7 +203,7 @@ class DynamicArray {
   /**
    * @param i The index of the element to access.
    */
-  ADVENTURE_STRONG_INLINE reference operator[](size_type i) noexcept {
+  ADVENTURE_STRONG_INLINE reference operator[](size_type i) {
     assert(i < sz_);
     return buf_[i];
   }
@@ -212,16 +212,15 @@ class DynamicArray {
   /**
    * @param i The index of the element to access.
    */
-  ADVENTURE_STRONG_INLINE const_reference
-  operator[](size_type i) const noexcept {
+  ADVENTURE_STRONG_INLINE const_reference operator[](size_type i) const {
     assert(i < sz_);
     return buf_[i];
   }
 
   /// Get a pointer to the underlying raw data.
-  pointer data() noexcept { return buf_; }
+  pointer data() { return buf_; }
   /// Get a pointer to the underlying raw data; const version.
-  const_pointer data() const noexcept { return buf_; }
+  const_pointer data() const { return buf_; }
 
  private:
   /// The underlying raw storage.

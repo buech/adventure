@@ -17,8 +17,8 @@ namespace {
 struct Simple {
   int x;
   int y;
-  constexpr Simple(int a = 0, int b = 0) noexcept : x(a), y(b) {}
-  bool operator==(const Simple &other) const noexcept {
+  constexpr Simple(int a = 0, int b = 0) : x(a), y(b) {}
+  bool operator==(const Simple &other) const {
     return x == other.x && y == other.y;
   }
 };

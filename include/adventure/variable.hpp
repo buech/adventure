@@ -37,7 +37,7 @@ class Variable : public ExprBase<Variable<T>, T> {
   static constexpr index_t invalid_idx = static_cast<index_t>(-1);
 
   /// Default constructor (uninitialized, variable not tracked).
-  constexpr ADVENTURE_STRONG_INLINE Variable() noexcept
+  constexpr ADVENTURE_STRONG_INLINE Variable()
       : idx(invalid_idx), primal_(T(0)), tape_ptr(nullptr) {}
 
   /// Construct a variable with a given value.
@@ -47,7 +47,7 @@ class Variable : public ExprBase<Variable<T>, T> {
    *
    * @param v Primal value of the variable.
    */
-  constexpr ADVENTURE_STRONG_INLINE Variable(T v) noexcept
+  constexpr ADVENTURE_STRONG_INLINE Variable(T v)
       : idx(invalid_idx), primal_(v), tape_ptr(nullptr) {}
 
   /// Copy constructor. Shallow copy of the tape index and primal value.
@@ -55,30 +55,29 @@ class Variable : public ExprBase<Variable<T>, T> {
    * This is used by expression-template returns so that the resulting Variable
    * refers to the same tape node.
    */
-  constexpr ADVENTURE_STRONG_INLINE Variable(const Variable &other) noexcept =
-      default;
+  constexpr ADVENTURE_STRONG_INLINE Variable(const Variable &other) = default;
 
   /// Move constructor.
   /**
    * Transfers ownership of the tape index and primal value, leaving the source
    * in an invalid state.
    */
-  constexpr ADVENTURE_STRONG_INLINE Variable(Variable &&other) noexcept
+  constexpr ADVENTURE_STRONG_INLINE Variable(Variable &&other)
       : idx(other.idx), primal_(other.primal_), tape_ptr(other.tape_ptr) {
     other.idx = invalid_idx;
     other.primal_ = T(0);
     other.tape_ptr = nullptr;
   }
 
-  constexpr ~Variable() noexcept = default;
+  constexpr ~Variable() = default;
 
   /// Implementation of value access for variables; const version
-  constexpr ADVENTURE_STRONG_INLINE const T &value_impl() const noexcept {
+  constexpr ADVENTURE_STRONG_INLINE const T &value_impl() const {
     return primal_;
   }
 
   /// Implementation of value access for variables.
-  constexpr ADVENTURE_STRONG_INLINE T &value_impl() noexcept { return primal_; }
+  constexpr ADVENTURE_STRONG_INLINE T &value_impl() { return primal_; }
 
   /// Implementation of derivative writing for variables.
   /**
@@ -87,8 +86,7 @@ class Variable : public ExprBase<Variable<T>, T> {
    * explicitly registered as active.
    */
   template <class Writer>
-  ADVENTURE_STRONG_INLINE void derivative_impl(Writer &&w,
-                                               T coeff) const noexcept {
+  ADVENTURE_STRONG_INLINE void derivative_impl(Writer &&w, T coeff) const {
     if (is_active()) {
       w(idx, coeff);
     }
@@ -126,10 +124,10 @@ class Variable : public ExprBase<Variable<T>, T> {
   }
 
   /// Return the tape index of this variable.
-  constexpr index_t tape_index() const noexcept { return idx; }
+  constexpr index_t tape_index() const { return idx; }
 
   /// Whether this variable is tracked on a tape.
-  constexpr bool is_active() const noexcept { return idx != invalid_idx; }
+  constexpr bool is_active() const { return idx != invalid_idx; }
 
   /// Copy-assignment.
   /**
@@ -138,7 +136,7 @@ class Variable : public ExprBase<Variable<T>, T> {
    * ADVENTURE_SHALLOW_COPY, a new (unary) node with derivative 1 will be
    * allocated for the copy.
    */
-  ADVENTURE_STRONG_INLINE Variable &operator=(const Variable &other) noexcept {
+  ADVENTURE_STRONG_INLINE Variable &operator=(const Variable &other) {
     if (this != &other) {
 #ifndef ADVENTURE_SHALLOW_COPY
       primal_ = other.primal_;
@@ -165,7 +163,7 @@ class Variable : public ExprBase<Variable<T>, T> {
    * Transfers ownership of the tape index to the target and leaves the source
    * in a null (invalid) state.
    */
-  ADVENTURE_STRONG_INLINE Variable &operator=(Variable &&other) noexcept {
+  ADVENTURE_STRONG_INLINE Variable &operator=(Variable &&other) {
     if (this != &other) {
       idx = other.idx;
       primal_ = other.primal_;
@@ -182,7 +180,7 @@ class Variable : public ExprBase<Variable<T>, T> {
    * The variable becomes inactive (no tape holds the given value).
    * @param rhs The passive value to construct this variable from.
    */
-  ADVENTURE_STRONG_INLINE Variable &operator=(T rhs) noexcept {
+  ADVENTURE_STRONG_INLINE Variable &operator=(T rhs) {
     primal_ = rhs;
     idx = invalid_idx;
     tape_ptr = nullptr;
@@ -211,8 +209,7 @@ class Variable : public ExprBase<Variable<T>, T> {
   friend Tape<T>;
 
   template <class Expr>
-  friend Variable<typename Expr::scalar_type> materialise(
-      const Expr &e) noexcept;
+  friend Variable<typename Expr::scalar_type> materialise(const Expr &e);
 
  public:
   /// Construct a variable from an expression; will evaluate the expression.
@@ -251,7 +248,7 @@ struct EdgeWriter {
   std::uint8_t used = 0;
 
   /// Construct a writer from a tape and a starting position.
-  explicit EdgeWriter(Tape<T> &t) noexcept : tape(t), start(t.edges.size()) {}
+  explicit EdgeWriter(Tape<T> &t) : tape(t), start(t.edges.size()) {}
 
   /// Write an edge defined by a parent index and a coefficient to the tape.
   /**
@@ -262,7 +259,7 @@ struct EdgeWriter {
    *  existing edge by adding their coefficients.
    */
   ADVENTURE_STRONG_INLINE void operator()(typename Tape<T>::index_type parent,
-                                          T coeff) noexcept {
+                                          T coeff) {
     if (coeff == T(0)) return;
 
     for (std::uint8_t i = 0; i < used; ++i) {
@@ -281,13 +278,13 @@ struct EdgeWriter {
 
 /// Get the tape pointer of an #adventure::ConstExpr; always a nullptr.
 template <class T>
-constexpr Tape<T> *get_tape_ptr(const ConstExpr<T> &) noexcept {
+constexpr Tape<T> *get_tape_ptr(const ConstExpr<T> &) {
   return nullptr;
 }
 
 /// Get the tape pointer of an #adventure::UnaryExpr.
 template <class Op, class E, class T>
-constexpr Tape<T> *get_tape_ptr(const UnaryExpr<Op, E, T> &e) noexcept {
+constexpr Tape<T> *get_tape_ptr(const UnaryExpr<Op, E, T> &e) {
   return get_tape_ptr(e.first);
 }
 
@@ -298,7 +295,7 @@ constexpr Tape<T> *get_tape_ptr(const UnaryExpr<Op, E, T> &e) noexcept {
  * returned.
  */
 template <class Op, class L, class R, class T>
-constexpr Tape<T> *get_tape_ptr(const BinExpr<Op, L, R, T> &e) noexcept {
+constexpr Tape<T> *get_tape_ptr(const BinExpr<Op, L, R, T> &e) {
   auto *a = get_tape_ptr(e.first);
   auto *b = get_tape_ptr(e.second);
   assert((!a || !b || a == b) &&
@@ -309,7 +306,7 @@ constexpr Tape<T> *get_tape_ptr(const BinExpr<Op, L, R, T> &e) noexcept {
 
 /// Get the tape pointer of an #adventure::Variable.
 template <class T>
-constexpr Tape<T> *get_tape_ptr(const Variable<T> &v) noexcept {
+constexpr Tape<T> *get_tape_ptr(const Variable<T> &v) {
   return v.get_tape_ptr();
 }
 
@@ -326,7 +323,7 @@ constexpr Tape<T> *get_tape_ptr(const Variable<T> &v) noexcept {
  */
 template <class Expr>
 ADVENTURE_STRONG_INLINE Variable<typename Expr::scalar_type> materialise(
-    const Expr &e) noexcept {
+    const Expr &e) {
   using T = typename Expr::scalar_type;
   T primal = e.value();
 
