@@ -103,30 +103,20 @@ class DynamicArray {
 
   /// Ensure that at least `n` elements can be stored.
   /**
-   * If `n > current capacity` a new buffer is allocated, the old data is copied
-   * with a single `memcpy`, and the old buffer is released.
+   * If `n` is larger than the current capacity, the buffer is re-allocated
+   * using std::realloc().
    *
    * @param n The number of elements to reserve space for.
    */
   void reserve(size_type n) {
     if (n <= cap_) return;
 
-    // allocate a new block
     std::size_t bytes = n * sizeof(T);
-    void *raw = std::malloc(bytes);
+    void *raw = std::realloc(raw_buf_, bytes);
     if (!raw) throw std::bad_alloc();
 
-    T *new_buf = reinterpret_cast<T *>(raw);
-
-    // copy existing data (trivially copyable -> memcpy)
-    if (sz_ > 0) {
-      std::memcpy(new_buf, buf_, sz_ * sizeof(T));
-    }
-
-    // Replace the old buffer after copying its contents.
-    std::free(raw_buf_);
     raw_buf_ = reinterpret_cast<unsigned char *>(raw);
-    buf_ = new_buf;
+    buf_ = reinterpret_cast<T *>(raw);
     cap_ = n;
   }
 
