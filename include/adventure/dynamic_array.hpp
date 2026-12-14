@@ -12,7 +12,7 @@
 #include <cstddef>
 #include <cstdlib>
 #include <cstring>  // for std::memcpy
-#include <memory>
+#include <new>
 #include <type_traits>
 #include <utility>
 
@@ -74,32 +74,25 @@ class DynamicArray {
 
   /// Move-construct an array from another array; invalidates other.
   DynamicArray(DynamicArray &&other)
-      : raw_buf_(std::move(other.raw_buf_)),
-        buf_(other.buf_),
-        sz_(other.sz_),
-        cap_(other.cap_) {
-    other.buf_ = nullptr;
-    other.sz_ = 0;
-    other.cap_ = 0;
-  }
+      : raw_buf_(std::exchange(other.raw_buf_, nullptr)),
+        buf_(std::exchange(other.buf_, nullptr)),
+        sz_(std::exchange(other.sz_, 0)),
+        cap_(std::exchange(other.cap_, 0)) {}
 
   /// Move-assign an array from another array; invalidates other.
   DynamicArray &operator=(DynamicArray &&other) {
     if (this != &other) {
-      raw_buf_ = std::move(other.raw_buf_);
-      buf_ = other.buf_;
-      sz_ = other.sz_;
-      cap_ = other.cap_;
-
-      other.buf_ = nullptr;
-      other.sz_ = 0;
-      other.cap_ = 0;
+      std::free(raw_buf_);
+      raw_buf_ = std::exchange(other.raw_buf_, nullptr);
+      buf_ = std::exchange(other.buf_, nullptr);
+      sz_ = std::exchange(other.sz_, 0);
+      cap_ = std::exchange(other.cap_, 0);
     }
     return *this;
   }
 
-  /// Default destructor; memory is freed by unique_ptr.
-  ~DynamicArray() = default;
+  /// Destructor; frees the underlying raw storage.
+  ~DynamicArray() { std::free(raw_buf_); }
 
   /// Get the current size of this array.
   constexpr size_type size() const { return sz_; }
@@ -130,8 +123,9 @@ class DynamicArray {
       std::memcpy(new_buf, buf_, sz_ * sizeof(T));
     }
 
-    // release the old buffer (unique_ptr takes care of it)
-    raw_buf_.reset(reinterpret_cast<unsigned char *>(raw));
+    // Replace the old buffer after copying its contents.
+    std::free(raw_buf_);
+    raw_buf_ = reinterpret_cast<unsigned char *>(raw);
     buf_ = new_buf;
     cap_ = n;
   }
@@ -224,8 +218,7 @@ class DynamicArray {
 
  private:
   /// The underlying raw storage.
-  std::unique_ptr<unsigned char, decltype(&std::free)> raw_buf_{nullptr,
-                                                                &std::free};
+  unsigned char *raw_buf_ = nullptr;
   /// Pointer to the raw storage reinterpret-casted to the actual type.
   T *buf_ = nullptr;
   /// The current size of the array.
