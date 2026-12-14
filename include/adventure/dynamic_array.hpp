@@ -65,7 +65,7 @@ class DynamicArray {
   /**
    * @param capacity The initial capacity of this array.
    */
-  explicit DynamicArray(std::size_t capacity) { reserve(capacity); }
+  explicit DynamicArray(std::size_t capacity) { allocate(capacity); }
 
   /// Deleted copy constructor.
   DynamicArray(const DynamicArray &) = delete;
@@ -109,28 +109,7 @@ class DynamicArray {
    * @param n The number of elements to reserve space for.
    */
   void reserve(size_type n) {
-    if (n <= cap_) return;
-
-    const std::size_t bytes = n * sizeof(T);
-    void *raw = std::realloc(raw_buf_, bytes);
-    if (!raw) throw std::bad_alloc();
-
-    raw_buf_ = reinterpret_cast<unsigned char *>(raw);
-    buf_ = reinterpret_cast<T *>(raw);
-    cap_ = n;
-  }
-
-  /**
-   * Ensure that the array can store at least one element beyond its current
-   * capacity.
-   */
-  void ensure_capacity() {
-    if constexpr (!std::is_same_v<GrowthStrategy, NoGrowth>) {
-      if (sz_ == cap_) [[unlikely]] {
-        const size_type new_cap = cap_ ? cap_ * 2 : 1;
-        reserve(new_cap);
-      }
-    }
+    if (n > cap_) allocate(n);
   }
 
   /// Adds an element to end of the array.
@@ -173,7 +152,7 @@ class DynamicArray {
    * @param n The new number of elements.
    */
   void resize(size_type n) {
-    if (n > cap_) reserve(n);
+    if (n > cap_) allocate(n);
     if (n > sz_) {
       for (size_type i = sz_; i < n; ++i) {
         new (&buf_[i]) T();
@@ -207,6 +186,36 @@ class DynamicArray {
   const_pointer data() const { return buf_; }
 
  private:
+  /// Allocate a buffer for `n` elements.
+  /**
+   * The buffer is re-allocated using std::realloc().
+   *
+   * @param n The number of elements to allocate space for.
+   */
+  void allocate(size_type n) {
+    const std::size_t bytes = n * sizeof(T);
+    void *raw = std::realloc(raw_buf_, bytes);
+    if (!raw) throw std::bad_alloc();
+
+    raw_buf_ = reinterpret_cast<unsigned char *>(raw);
+    buf_ = reinterpret_cast<T *>(raw);
+    cap_ = n;
+  }
+
+  /// Grow the internal buffer.
+  void grow() {
+    const size_type new_cap = cap_ ? cap_ * 2 : 1;
+    allocate(new_cap);
+  }
+
+  /// Ensure that at least one additional element can be stored.
+  void ensure_capacity() {
+    if constexpr (!std::is_same_v<GrowthStrategy, NoGrowth>) {
+      if (sz_ == cap_) [[unlikely]]
+        grow();
+    }
+  }
+
   /// The underlying raw storage.
   unsigned char *raw_buf_ = nullptr;
   /// Pointer to the raw storage reinterpret-casted to the actual type.
