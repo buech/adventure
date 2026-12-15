@@ -230,51 +230,6 @@ class Variable : public ExprBase<Variable<T>, T> {
 template <class T>
 struct parent_count<Variable<T>> : std::integral_constant<std::size_t, 1> {};
 
-/// Functor that writes edges for a derivative chain to a tape.
-/**
- * Duplicate edges, i.e. edges from the same input, are merged.
- * @tparam T The arithmetic type representing derivatives on the tape.
- */
-template <class T>
-struct EdgeWriter {
-  /// A reference to the tape to which edges will be written.
-  Tape<T> &tape;
-  /// The index of the first edge to which derivatives are written contiguously.
-  /**
-   * Used for merging duplicate edges.
-   */
-  std::size_t start;
-  /// The number of edges written to the tape.
-  std::uint8_t used = 0;
-
-  /// Construct a writer from a tape and a starting position.
-  explicit EdgeWriter(Tape<T> &t) : tape(t), start(t.edges.size()) {}
-
-  /// Write an edge defined by a parent index and a coefficient to the tape.
-  /**
-   * @note The edge is only written to the tape if the coefficient is non-zero
-   *  and if the given parent index was not yet written to the tape within the
-   *  current range defined by the starting position (`start`) and the number of
-   *  edges written so far (`used`). Otherwise, the edge will be merged with the
-   *  existing edge by adding their coefficients.
-   */
-  ADVENTURE_STRONG_INLINE void operator()(tape_index_t parent, T coeff) {
-    if (coeff == T(0)) return;
-
-    for (std::uint8_t i = 0; i < used; ++i) {
-      auto &edge = tape.edges[start + i];
-      if (edge.parent == parent) {
-        // same parent, just add the coefficient
-        edge.coeff += coeff;
-        return;
-      }
-    }
-
-    tape.edges.emplace_back(parent, coeff);
-    ++used;
-  }
-};
-
 /// Get the tape pointer of an #adventure::ConstExpr; always a nullptr.
 template <class T>
 constexpr Tape<T> *get_tape_ptr(const ConstExpr<T> &) {

@@ -182,6 +182,51 @@ class Tape {
   }
 };
 
+/// Functor that writes edges for a derivative chain to a tape.
+/**
+ * Duplicate edges, i.e. edges from the same input, are merged.
+ * @tparam T The arithmetic type representing derivatives on the tape.
+ */
+template <class T>
+struct EdgeWriter {
+  /// A reference to the tape to which edges will be written.
+  Tape<T> &tape;
+  /// The index of the first edge to which derivatives are written contiguously.
+  /**
+   * Used for merging duplicate edges.
+   */
+  std::size_t start;
+  /// The number of edges written to the tape.
+  std::uint8_t used = 0;
+
+  /// Construct a writer from a tape and a starting position.
+  explicit EdgeWriter(Tape<T> &t) : tape(t), start(t.edges.size()) {}
+
+  /// Write an edge defined by a parent index and a coefficient to the tape.
+  /**
+   * @note The edge is only written to the tape if the coefficient is non-zero
+   *  and if the given parent index was not yet written to the tape within the
+   *  current range defined by the starting position (`start`) and the number of
+   *  edges written so far (`used`). Otherwise, the edge will be merged with the
+   *  existing edge by adding their coefficients.
+   */
+  ADVENTURE_STRONG_INLINE void operator()(tape_index_t parent, T coeff) {
+    if (coeff == T(0)) return;
+
+    for (std::uint8_t i = 0; i < used; ++i) {
+      auto &edge = tape.edges[start + i];
+      if (edge.parent == parent) {
+        // same parent, just add the coefficient
+        edge.coeff += coeff;
+        return;
+      }
+    }
+
+    tape.edges.emplace_back(parent, coeff);
+    ++used;
+  }
+};
+
 /// Get a reference to the global thread-local tape instance.
 /**
  * @tparam T The scalar/arithmetic type for which to access the tape instance.
