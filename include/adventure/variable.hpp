@@ -193,8 +193,70 @@ class Variable : public ExprBase<Variable<T>, T> {
   // Grant tape access to private members for registration.
   friend Tape<T>;
 
+  /// Get the tape pointer of an #adventure::ConstExpr; always a nullptr.
+  static constexpr Tape<T> *get_tape_ptr(const ConstExpr<T> &) {
+    return nullptr;
+  }
+
+  /// Get the tape pointer of an #adventure::UnaryExpr.
+  template <class Op, class E>
+  static constexpr Tape<T> *get_tape_ptr(const UnaryExpr<Op, E, T> &e) {
+    return get_tape_ptr(e.first);
+  }
+
+  /// Get the tape pointer of an #adventure::BinExpr.
+  /**
+   * If both sub-expressions' tape pointers are non-nullptr, this asserts that
+   * the tape pointers are the same. If one of them is a nullptr, the other one
+   * is returned.
+   */
+  template <class Op, class L, class R>
+  static constexpr Tape<T> *get_tape_ptr(const BinExpr<Op, L, R, T> &e) {
+    auto *a = get_tape_ptr(e.first);
+    auto *b = get_tape_ptr(e.second);
+    assert((!a || !b || a == b) &&
+           "Tape pointers of first and second operand of binary expression do "
+           "not match.");
+    return a ? a : b;
+  }
+
+  /// Get the tape pointer of an #adventure::Variable.
+  static constexpr Tape<T> *get_tape_ptr(const Variable<T> &v) {
+    return v.get_tape_ptr();
+  }
+
+  /// Materialise/evaluate an expression into an #adventure::Variable.
+  /**
+   * This will evaluate the expression to yield its primal value and
+   * recursively, depth-first, write the edges corresponding to its partial
+   * derivatives to its tape. If the expression has no active parents, a passive
+   * variable (not attached to any tape) will be returned.
+   *
+   * @tparam Expr The type of expression to evaluate.
+   * @param e The expression to evaluate
+   */
   template <class Expr>
-  friend Variable<typename Expr::scalar_type> materialise(const Expr &e);
+  static ADVENTURE_STRONG_INLINE Variable<T> materialise(const Expr &e) {
+    const T primal = e.value();
+
+    // pure constant -> no tape node
+    if constexpr (parent_count<Expr>::value == 0) {
+      return Variable<T>(primal);
+    }
+
+    auto *tape_ptr = get_tape_ptr(e);
+    if (!tape_ptr) return Variable<T>(primal);
+
+    EdgeWriter<T> writer(*tape_ptr);
+    e.derivative(writer, T(1));
+
+    if (writer.used == 0) {
+      return Variable<T>(primal);
+    }
+
+    const tape_index_t idx = tape_ptr->add_node(writer.used);
+    return Variable<T>(idx, primal, tape_ptr);
+  }
 
  public:
   /// Construct a variable from an expression; will evaluate the expression.
@@ -214,76 +276,6 @@ class Variable : public ExprBase<Variable<T>, T> {
 /// Variable is a leaf node with a single parent (itself) when active.
 template <class T>
 struct parent_count<Variable<T>> : std::integral_constant<std::size_t, 1> {};
-
-/// Get the tape pointer of an #adventure::ConstExpr; always a nullptr.
-template <class T>
-constexpr Tape<T> *get_tape_ptr(const ConstExpr<T> &) {
-  return nullptr;
-}
-
-/// Get the tape pointer of an #adventure::UnaryExpr.
-template <class Op, class E, class T>
-constexpr Tape<T> *get_tape_ptr(const UnaryExpr<Op, E, T> &e) {
-  return get_tape_ptr(e.first);
-}
-
-/// Get the tape pointer of an #adventure::BinExpr.
-/**
- * If both sub-expressions' tape pointers are non-nullptr, this asserts that the
- * tape pointers are the same. If one of them is a nullptr, the other one is
- * returned.
- */
-template <class Op, class L, class R, class T>
-constexpr Tape<T> *get_tape_ptr(const BinExpr<Op, L, R, T> &e) {
-  auto *a = get_tape_ptr(e.first);
-  auto *b = get_tape_ptr(e.second);
-  assert((!a || !b || a == b) &&
-         "Tape pointers of first and second operand of binary expression do "
-         "not match.");
-  return a ? a : b;
-}
-
-/// Get the tape pointer of an #adventure::Variable.
-template <class T>
-constexpr Tape<T> *get_tape_ptr(const Variable<T> &v) {
-  return v.get_tape_ptr();
-}
-
-/// Materialise/evaluate an expression into an #adventure::Variable.
-/**
- * This will evaluate the expression to yield its primal value and recursively,
- * depth-first, write the edges corresponding to its partial derivatives to its
- * tape.
- * If the expression has no active parents, a passive variable (not attached to
- * any tape) will be returned.
- *
- * @tparam Expr The type of expression to evaluate.
- * @param e The expression to evaluate
- */
-template <class Expr>
-ADVENTURE_STRONG_INLINE Variable<typename Expr::scalar_type> materialise(
-    const Expr &e) {
-  using T = typename Expr::scalar_type;
-  const T primal = e.value();
-
-  // pure constant -> no tape node
-  if constexpr (parent_count<Expr>::value == 0) {
-    return Variable<T>(primal);
-  }
-
-  auto *tape_ptr = get_tape_ptr(e);
-  if (!tape_ptr) return Variable<T>(primal);
-
-  EdgeWriter<T> writer(*tape_ptr);
-  e.derivative(writer, T(1));
-
-  if (writer.used == 0) {
-    return Variable<T>(primal);
-  }
-
-  const tape_index_t idx = tape_ptr->add_node(writer.used);
-  return Variable<T>(idx, primal, tape_ptr);
-}
 
 template <class T>
 ADVENTURE_STRONG_INLINE auto &operator+=(Variable<T> &lhs, T rhs) {
