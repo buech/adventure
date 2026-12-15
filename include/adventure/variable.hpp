@@ -264,7 +264,7 @@ template <class Expr>
 ADVENTURE_STRONG_INLINE Variable<typename Expr::scalar_type> materialise(
     const Expr &e) {
   using T = typename Expr::scalar_type;
-  T primal = e.value();
+  const T primal = e.value();
 
   // How many distinct parents *could* this expression possibly have?
   constexpr std::size_t MAX_PARENTS = parent_count<Expr>::value;
