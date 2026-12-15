@@ -30,14 +30,8 @@ struct NoGrowth {};
  * @tparam T The type of the values stored in the array.
  * @tparam GrowthStrategy The strategy to be applied when the array needs to
  *  grow.
- * @note This dynamic array implementation assumes trivially destructible values
- *  so that clearing or shrinking the array only needs to reset the size without
- *  explicitly calling each elements destructor.
- * @warning This dynamic array implementation does not make a temporary copy of
- *  the argument(s) passed to #push_back or #emplace_back before potentially
- *  growing and is therefore not safe with respect to adding references to
- *  elements within the array itself to the array. If you need to this, make
- *  sure to create a copy of the element to push back beforehand yourself.
+ * @note Assumes trivially destructible types. Clearing or shrinking the array
+ *  only resets the size without explicitly calling each element's destructor.
  */
 template <class T, class GrowthStrategy = ExponentialGrowth>
 class DynamicArray {
@@ -113,6 +107,12 @@ class DynamicArray {
   }
 
   /// Adds an element to end of the array.
+  /**
+   * @warning Does not create a temporary copy of the argument(s) before
+   *  potentially reallocating the underlying buffer. If you want to add
+   *  references to elements within the array to the array, create a copy of the
+   *  element to add beforehand.
+   */
   ADVENTURE_STRONG_INLINE void push_back(const T &v) {
     ensure_capacity();
     new (&buf_[sz_]) T(v);
@@ -120,6 +120,12 @@ class DynamicArray {
   }
 
   /// Adds an element to end of the array; move-constructs the element in place.
+  /**
+   * @warning Does not create a temporary copy of the argument(s) before
+   *  potentially reallocating the underlying buffer. If you want to add
+   *  references to elements within the array to the array, create a copy of the
+   *  element to add beforehand.
+   */
   ADVENTURE_STRONG_INLINE void push_back(T &&v) {
     ensure_capacity();
     new (&buf_[sz_]) T(std::move(v));
@@ -128,9 +134,10 @@ class DynamicArray {
 
   /// In-place construct a new element from the given arguments.
   /**
-   * @tparam Args The types of the argument to pass to the new element's
-   *  constructor.
-   * @param args The arguments to pass to the new element's constructor.
+   * @warning Does not create a temporary copy of the argument(s) before
+   *  potentially reallocating the underlying buffer. If you want to add
+   *  references to elements within the array to the array, create a copy of the
+   *  element to add beforehand.
    */
   template <class... Args>
   ADVENTURE_STRONG_INLINE T &emplace_back(Args &&...args) {
