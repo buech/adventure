@@ -34,17 +34,20 @@ TEST(CustomNode, MetadataVerification) {
   f.grad() = Scalar(1);
   tape.backward();
 
+  const auto &arities = tape.get_arities();
   // The node created by materialise should be a node with arity 3.
-  EXPECT_EQ(tape.arities[expr_idx], 3u);
+  EXPECT_EQ(arities[expr_idx], 3u);
 
   // Compute the start offset of this node by summing arities of previous nodes
   std::size_t off = 0;
   for (std::size_t i = 0; i < expr_idx; ++i) {
-    off += tape.arities[i];
+    off += arities[i];
   }
-  std::size_t p0 = tape.edges[off].parent;
-  std::size_t p1 = tape.edges[off + 1].parent;
-  std::size_t p2 = tape.edges[off + 2].parent;
+
+  const auto &edges = tape.get_edges();
+  std::size_t p0 = edges[off].parent;
+  std::size_t p1 = edges[off + 1].parent;
+  std::size_t p2 = edges[off + 2].parent;
   std::size_t expected[3] = {x.tape_index(), y.tape_index(), z.tape_index()};
   EXPECT_NE(std::find(std::begin(expected), std::end(expected), p0),
             std::end(expected));

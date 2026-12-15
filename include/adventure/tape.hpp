@@ -30,6 +30,55 @@ struct Edge {
   T coeff;
 };
 
+// forward declaration for the EdgeWriter below
+template <typename T>
+class Tape;
+
+/// Functor that writes edges for a derivative chain to a tape.
+/**
+ * Duplicate edges, i.e. edges from the same input, are merged.
+ * @tparam T The arithmetic type representing derivatives on the tape.
+ */
+template <class T>
+struct EdgeWriter {
+  /// A reference to the backing tape storage to which edges will be written.
+  Tape<T> &tape;
+  /// The index of the first edge to which derivatives are written contiguously.
+  /**
+   * Used for merging duplicate edges.
+   */
+  std::size_t start;
+  /// The number of edges written to the tape.
+  std::uint8_t used = 0;
+
+  /// Construct a writer from an edge storage and a starting position.
+  explicit EdgeWriter(Tape<T> &t) : tape(t), start(t.edges_.size()) {}
+
+  /// Write an edge defined by a parent index and a coefficient to the tape.
+  /**
+   * @note The edge is only written to the tape if the coefficient is non-zero
+   *  and if the given parent index was not yet written to the tape within the
+   *  current range defined by the starting position (`start`) and the number of
+   *  edges written so far (`used`). Otherwise, the edge will be merged with the
+   *  existing edge by adding their coefficients.
+   */
+  ADVENTURE_STRONG_INLINE void operator()(tape_index_t parent, T coeff) {
+    if (coeff == T(0)) return;
+
+    for (std::uint8_t i = 0; i < used; ++i) {
+      auto &edge = tape.edges_[start + i];
+      if (edge.parent == parent) {
+        // same parent, just add the coefficient
+        edge.coeff += coeff;
+        return;
+      }
+    }
+
+    tape.edges_.emplace_back(parent, coeff);
+    ++used;
+  }
+};
+
 /// The tape that records all operations for a thread.
 /**
  * @tparam T Scalar type.
@@ -37,13 +86,6 @@ struct Edge {
 template <typename T>
 class Tape {
  public:
-  /// Arities (number of unique expression arguments) per node.
-  internal::DynamicArray<std::uint8_t> arities;
-  /// Edges per node.
-  internal::DynamicArray<Edge<T>> edges;
-  /// Adjoint values per node.
-  internal::DynamicArray<T> adj;
-
   /// Get a reference to the global thread-local tape instance.
   static Tape &get_tape() {
     static ADVENTURE_THREAD_LOCAL Tape tape;
@@ -55,7 +97,7 @@ class Tape {
   void operator=(const Tape &) = delete;
 
   /// Get the current number of nodes.
-  std::size_t size() const { return arities.size(); }
+  std::size_t size() const { return arities_.size(); }
 
   /// Maximum representable index value.
   static constexpr tape_index_t max_index =
@@ -70,14 +112,14 @@ class Tape {
    */
   ADVENTURE_STRONG_INLINE tape_index_t add_node(std::uint8_t arity) {
     // The index that this node will receive.
-    const std::size_t next = arities.size();
+    const std::size_t next = arities_.size();
     assert(next <= static_cast<std::size_t>(max_index) &&
            "adventure::Tape overflow - index exceeds the maximum value of "
            "ADVENTURE_INDEX_TYPE");
 
     // Record node metadata.
-    arities.push_back(arity);
-    adj.push_back(0);
+    arities_.push_back(arity);
+    adj_.push_back(0);
 
     return static_cast<tape_index_t>(next);
   }
@@ -113,14 +155,14 @@ class Tape {
 
   /// Reset all adjoints to zero.
   void reset_adj() {
-    for (std::size_t i = 0; i < adj.size(); ++i) adj[i] = T(0);
+    for (std::size_t i = 0; i < adj_.size(); ++i) adj_[i] = T(0);
   }
 
   /// Clear all recorded operations.
   void clear() {
-    arities.clear();
-    edges.clear();
-    adj.clear();
+    arities_.clear();
+    edges_.clear();
+    adj_.clear();
   }
 
   /// Reserve space for the given number of nodes and edges on the tape.
@@ -129,9 +171,9 @@ class Tape {
    * @param nEdges The number of edges to reserve space for.
    */
   void reserve(std::size_t nNodes, std::size_t nEdges) {
-    arities.reserve(nNodes);
-    edges.reserve(nEdges);
-    adj.reserve(nNodes);
+    arities_.reserve(nNodes);
+    edges_.reserve(nEdges);
+    adj_.reserve(nNodes);
   }
 
   /// Evaluate the tape in reverse mode.
@@ -140,20 +182,20 @@ class Tape {
    * inputs into each nodes adjoint storage.
    */
   void backward() {
-    const std::size_t node_cnt = arities.size();
-    std::size_t edge = edges.size();  // one past last edge
+    const std::size_t node_cnt = arities_.size();
+    std::size_t edge = edges_.size();  // one past last edge
 
     for (std::size_t i = node_cnt; i-- > 0;) {
-      const auto ar = arities[i];
+      const auto ar = arities_[i];
       edge -= ar;  // now points to the first edge of node i
 
-      const T seed = adj[i];
+      const T seed = adj_[i];
       if (seed == T(0)) [[unlikely]]
         continue;
       // walk the edge block backwards
       for (auto k = ar; k-- > 0;) {
-        const auto &e = edges[edge + k];
-        adj[e.parent] += e.coeff * seed;
+        const auto &e = edges_[edge + k];
+        adj_[e.parent] += e.coeff * seed;
       }
     }
   }
@@ -162,12 +204,17 @@ class Tape {
   /**
    * @param idx The tape index at which to access the adjoint value.
    */
-  const T &adj_at(tape_index_t idx) const { return adj[idx]; }
+  const T &adj_at(tape_index_t idx) const { return adj_[idx]; }
   /// Access the adjoint value stored at the given tape index.
   /**
    * @param idx The tape index at which to access the adjoint value.
    */
-  T &adj_at(tape_index_t idx) { return adj[idx]; }
+  T &adj_at(tape_index_t idx) { return adj_[idx]; }
+
+  /// Returns a const reference to the stored arities per node.
+  const auto &get_arities() const { return arities_; }
+  /// Returns a const reference to the stored edges.
+  const auto &get_edges() const { return edges_; }
 
  private:
   /// Add a unary node (one parent/incoming edge) to the tape.
@@ -177,54 +224,18 @@ class Tape {
    *  given parent.
    */
   ADVENTURE_STRONG_INLINE tape_index_t add_unary(tape_index_t p, T c) {
-    edges.emplace_back(p, c);
+    edges_.emplace_back(p, c);
     return add_node(/*arity*/ 1);
   }
-};
 
-/// Functor that writes edges for a derivative chain to a tape.
-/**
- * Duplicate edges, i.e. edges from the same input, are merged.
- * @tparam T The arithmetic type representing derivatives on the tape.
- */
-template <class T>
-struct EdgeWriter {
-  /// A reference to the tape to which edges will be written.
-  Tape<T> &tape;
-  /// The index of the first edge to which derivatives are written contiguously.
-  /**
-   * Used for merging duplicate edges.
-   */
-  std::size_t start;
-  /// The number of edges written to the tape.
-  std::uint8_t used = 0;
+  /// Arities (number of unique expression arguments) per node.
+  internal::DynamicArray<std::uint8_t> arities_;
+  /// Edges per node.
+  internal::DynamicArray<Edge<T>> edges_;
+  /// Adjoint values per node.
+  internal::DynamicArray<T> adj_;
 
-  /// Construct a writer from a tape and a starting position.
-  explicit EdgeWriter(Tape<T> &t) : tape(t), start(t.edges.size()) {}
-
-  /// Write an edge defined by a parent index and a coefficient to the tape.
-  /**
-   * @note The edge is only written to the tape if the coefficient is non-zero
-   *  and if the given parent index was not yet written to the tape within the
-   *  current range defined by the starting position (`start`) and the number of
-   *  edges written so far (`used`). Otherwise, the edge will be merged with the
-   *  existing edge by adding their coefficients.
-   */
-  ADVENTURE_STRONG_INLINE void operator()(tape_index_t parent, T coeff) {
-    if (coeff == T(0)) return;
-
-    for (std::uint8_t i = 0; i < used; ++i) {
-      auto &edge = tape.edges[start + i];
-      if (edge.parent == parent) {
-        // same parent, just add the coefficient
-        edge.coeff += coeff;
-        return;
-      }
-    }
-
-    tape.edges.emplace_back(parent, coeff);
-    ++used;
-  }
+  friend EdgeWriter<T>;
 };
 
 /// Get a reference to the global thread-local tape instance.

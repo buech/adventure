@@ -34,7 +34,7 @@ TEST(ZeroDerivativePruning, MinOpEdgePruned) {
   // The node for `y` should have arity 1 (only parent a) because the
   // coefficient for b is zero and should have been pruned.
   std::size_t node_idx = y.tape_index();
-  EXPECT_EQ(tape.arities[node_idx], 1u);
+  EXPECT_EQ(tape.get_arities()[node_idx], 1u);
 
   // Verify gradients: a gets 1, b gets 0
   EXPECT_EQ(a.grad(), Scalar(1));
@@ -61,7 +61,7 @@ TEST(ZeroDerivativePruning, ComplexExpressionAllZero) {
   tape.backward();
 
   std::size_t node_idx = y.tape_index();
-  EXPECT_EQ(tape.arities[node_idx], 0u)
+  EXPECT_EQ(tape.get_arities()[node_idx], 0u)
       << "All derivative coefficients should be pruned";
 
   EXPECT_EQ(a.grad(), Scalar(0));
