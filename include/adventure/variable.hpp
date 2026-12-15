@@ -266,11 +266,8 @@ ADVENTURE_STRONG_INLINE Variable<typename Expr::scalar_type> materialise(
   using T = typename Expr::scalar_type;
   const T primal = e.value();
 
-  // How many distinct parents *could* this expression possibly have?
-  constexpr std::size_t MAX_PARENTS = parent_count<Expr>::value;
-
   // pure constant -> no tape node
-  if constexpr (MAX_PARENTS == 0) {
+  if constexpr (parent_count<Expr>::value == 0) {
     return Variable<T>(primal);
   }
 
