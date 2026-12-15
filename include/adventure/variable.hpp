@@ -344,11 +344,7 @@ ADVENTURE_STRONG_INLINE Variable<typename Expr::scalar_type> materialise(
     return Variable<T>(primal);
   }
 
-  // node metadata, arity = number of distinct parents
-  tape_ptr->arities.push_back(writer.used);
-  tape_ptr->adj.push_back(0);
-
-  tape_index_t idx = tape_ptr->arities.size() - 1;
+  const tape_index_t idx = tape_ptr->add_node(writer.used);
   return Variable<T>(idx, primal, tape_ptr);
 }
 

@@ -61,16 +61,22 @@ class Tape {
   static constexpr tape_index_t max_index =
       std::numeric_limits<tape_index_t>::max();
 
-  /// Add a leaf node (no parents/incoming edges) to the tape.
-  ADVENTURE_STRONG_INLINE tape_index_t add_leaf() {
+  /// Add a node to the tape.
+  /**
+   * @note This does not add any edges. Any edges that are added before a new
+   *  node is created will point to the new node.
+   * @param arity The arity (number of inputs/arguments) of the node.
+   * @return The tape index of the newly added node.
+   */
+  ADVENTURE_STRONG_INLINE tape_index_t add_node(std::uint8_t arity) {
     // The index that this node will receive.
-    std::size_t next = arities.size();
+    const std::size_t next = arities.size();
     assert(next <= static_cast<std::size_t>(max_index) &&
            "adventure::Tape overflow - index exceeds the maximum value of "
            "ADVENTURE_INDEX_TYPE");
 
     // Record node metadata.
-    arities.push_back(static_cast<std::uint8_t>(0));
+    arities.push_back(arity);
     adj.push_back(0);
 
     return static_cast<tape_index_t>(next);
@@ -83,20 +89,8 @@ class Tape {
    *  given parent.
    */
   ADVENTURE_STRONG_INLINE tape_index_t add_unary(tape_index_t p, T c) {
-    // The index that this node will receive.
-    std::size_t next = arities.size();
-    assert(next <= static_cast<std::size_t>(max_index) &&
-           "adventure::Tape overflow - index exceeds the maximum value of "
-           "ADVENTURE_INDEX_TYPE");
-
-    // Store edges.
     edges.emplace_back(p, c);
-
-    // Record node metadata.
-    arities.push_back(static_cast<std::uint8_t>(1));
-    adj.push_back(0);
-
-    return static_cast<tape_index_t>(next);
+    return add_node(/*arity*/ 1);
   }
 
   /// Register an input variable on this tape.
@@ -107,7 +101,7 @@ class Tape {
    */
   template <typename U>
   tape_index_t register_input(U &var) {
-    var.idx = add_leaf();
+    var.idx = add_node(/*arity*/ 0);
     var.tape_ptr = this;
     return var.idx;
   }
@@ -121,7 +115,7 @@ class Tape {
   template <typename U>
   tape_index_t register_output(U &var) {
     if (!var.is_active())
-      var.idx = add_leaf();
+      var.idx = add_node(/*arity*/ 0);
     else
       var.idx = add_unary(var.idx, T(1));
     var.tape_ptr = this;
