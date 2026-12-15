@@ -82,17 +82,6 @@ class Tape {
     return static_cast<tape_index_t>(next);
   }
 
-  /// Add a unary node (one parent/incoming edge) to the tape.
-  /**
-   * @param p The tape index of the parent node.
-   * @param c The partial derivative of the unary operation with respect to the
-   *  given parent.
-   */
-  ADVENTURE_STRONG_INLINE tape_index_t add_unary(tape_index_t p, T c) {
-    edges.emplace_back(p, c);
-    return add_node(/*arity*/ 1);
-  }
-
   /// Register an input variable on this tape.
   /**
    * @tparam U The type of the variable to register.
@@ -179,6 +168,18 @@ class Tape {
    * @param idx The tape index at which to access the adjoint value.
    */
   T &adj_at(tape_index_t idx) { return adj[idx]; }
+
+ private:
+  /// Add a unary node (one parent/incoming edge) to the tape.
+  /**
+   * @param p The tape index of the parent node.
+   * @param c The partial derivative of the unary operation with respect to the
+   *  given parent.
+   */
+  ADVENTURE_STRONG_INLINE tape_index_t add_unary(tape_index_t p, T c) {
+    edges.emplace_back(p, c);
+    return add_node(/*arity*/ 1);
+  }
 };
 
 /// Get a reference to the global thread-local tape instance.
