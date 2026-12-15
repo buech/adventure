@@ -131,29 +131,14 @@ class Variable : public ExprBase<Variable<T>, T> {
 
   /// Copy-assignment.
   /**
-   * If ADVENTURE_SHALLOW_COPY is defined, no new tape node will be allocated
-   * and the copy will point to the same tape node as the parent. If
-   * ADVENTURE_SHALLOW_COPY, a new (unary) node with derivative 1 will be
-   * allocated for the copy.
+   * No new tape node will be allocated, the copy will point to the same tape
+   * node as the parent.
    */
   ADVENTURE_STRONG_INLINE Variable &operator=(const Variable &other) {
     if (this != &other) {
-#ifndef ADVENTURE_SHALLOW_COPY
-      primal_ = other.primal_;
-      if (other.is_active()) {
-        if (idx_ == other.idx_) return *this;
-        // Record y = x as a unary node with derivative 1.
-        tape_ptr_ = other.tape_ptr_;
-        idx_ = tape_ptr_->add_unary(other.idx_, T(1));
-      } else {
-        idx_ = invalid_idx;
-        tape_ptr_ = nullptr;
-      }
-#else
       idx_ = other.idx_;
       primal_ = other.primal_;
       tape_ptr_ = other.tape_ptr_;
-#endif
     }
     return *this;
   }

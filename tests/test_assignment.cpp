@@ -39,13 +39,9 @@ TYPED_TEST(AssignmentTest, CopyActiveVariable) {
   ad::Variable<Scalar> y;  // default-constructed (invalid)
   y = x;                   // copy assignment
 
-#ifndef ADVENTURE_SHALLOW_COPY
-  EXPECT_NE(x.tape_index(), y.tape_index())
-      << "Copy should allocate a new node";
-#else
   EXPECT_EQ(x.tape_index(), y.tape_index())
       << "Copy should not allocate a new node";
-#endif
+
   EXPECT_NE(x.get_tape_ptr(), nullptr);
   EXPECT_NE(y.get_tape_ptr(), nullptr);
 

@@ -23,10 +23,6 @@
 #define ADVENTURE_THREAD_LOCAL thread_local
 #endif
 
-#ifndef ADVENTURE_SHALLOW_COPY
-#define ADVENTURE_SHALLOW_COPY
-#endif
-
 namespace adventure {
 
 /// The concrete type that the library will use for tape indices.
