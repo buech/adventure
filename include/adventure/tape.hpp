@@ -163,7 +163,7 @@ class Tape {
   template <class Expr>
   ADVENTURE_STRONG_INLINE tape_index_t process_expression(const Expr &e) {
     EdgeWriter writer(edges_);
-    e.derivative(writer, T(1));
+    e.derivative(T(1), writer);
 
     if (writer.used == 0) {
       return invalid_idx;

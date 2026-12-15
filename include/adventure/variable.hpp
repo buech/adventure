@@ -83,13 +83,16 @@ class Variable : public ExprBase<Variable<T>, T> {
   /**
    * The derivative corresponding to this variable is only added to the tape if
    * the variable is active, i.e. if it is the result of an active expression or
-   * explicitly registered as active.
+   * explicitly registered as active, and if the egde coefficient is non-zero.
+   *
+   * @tparam EdgeWriter The type of the edge writer that writes edges to a tape.
+   * @param writer The edge writer that writes edges to a tape.
+   * @param coeff The coefficient/partial derivative of the current edge.
    */
-  template <class Writer>
-  ADVENTURE_STRONG_INLINE void derivative_impl(Writer &&w, T coeff) const {
-    if (is_active()) {
-      w(idx_, coeff);
-    }
+  template <class EdgeWriter>
+  ADVENTURE_STRONG_INLINE void derivative_impl(T coeff,
+                                               EdgeWriter &&writer) const {
+    if (is_active()) writer(idx_, coeff);
   }
 
   /// Get a pointer to the tape that this variable is regsitered on.

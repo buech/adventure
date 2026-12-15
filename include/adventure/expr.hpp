@@ -49,14 +49,16 @@ struct ExprBase {
   }
   /// Write derivative information using the given writer (functor).
   /**
-   * @tparam Writer The type writer functor used to write derivative info.
-   * @param w The writer functor used to write derivative info.
+   * @tparam Args Types of additional arguments to forward to the
+   *  implementation.
    * @param coeff A coefficient to scale this expression's coefficient with.
+   * @param args Additional arguments to forward to the implementation.
    */
-  template <class Writer>
-  constexpr ADVENTURE_STRONG_INLINE void derivative(Writer &&w, T coeff) const {
-    static_cast<const Derived &>(*this).derivative_impl(std::forward<Writer>(w),
-                                                        coeff);
+  template <class... Args>
+  constexpr ADVENTURE_STRONG_INLINE void derivative(T coeff,
+                                                    Args &&...args) const {
+    static_cast<const Derived &>(*this).derivative_impl(
+        coeff, std::forward<Args>(args)...);
   }
   /// Whether the lhs expression's value is equal to a scalar value.
   constexpr friend ADVENTURE_STRONG_INLINE bool operator==(const ExprBase &l,
@@ -156,8 +158,8 @@ struct ConstExpr : ExprBase<ConstExpr<T>, T> {
   /// Implementation of the value access for this expression type.
   constexpr ADVENTURE_STRONG_INLINE T value_impl() const { return result; }
   /// Implementation of derivative writing for this expression type; a no-op.
-  template <class Writer>
-  constexpr ADVENTURE_STRONG_INLINE void derivative_impl(Writer &&, T) const {}
+  template <class... Args>
+  constexpr ADVENTURE_STRONG_INLINE void derivative_impl(T, Args &&...) const {}
 };
 
 /// Expression representing an operation with two inputs.
@@ -206,19 +208,19 @@ struct BinExpr : ExprBase<BinExpr<Op, First, Second, T>, T> {
    * The expression tree is evaluated depth-first, starting with the first
    * (left-most) input expression.
    */
-  template <class Writer>
-  constexpr ADVENTURE_STRONG_INLINE void derivative_impl(Writer &&w,
-                                                         T coeff) const {
+  template <class... Args>
+  constexpr ADVENTURE_STRONG_INLINE void derivative_impl(T coeff,
+                                                         Args &&...args) const {
     if constexpr (parent_count<First>::value != 0) {
       const T left_coeff =
           coeff * Op::coeff_left(first.value(), second.value());
-      first.derivative(w, left_coeff);
+      first.derivative(left_coeff, std::forward<Args>(args)...);
     }
 
     if constexpr (parent_count<Second>::value != 0) {
       const T right_coeff =
           coeff * Op::coeff_right(first.value(), second.value());
-      second.derivative(w, right_coeff);
+      second.derivative(right_coeff, std::forward<Args>(args)...);
     }
   }
 };
@@ -258,12 +260,12 @@ struct UnaryExpr : ExprBase<UnaryExpr<Op, First, T>, T> {
   constexpr ADVENTURE_STRONG_INLINE T value_impl() const { return result; }
 
   /// Implementation of derivative writing for this expression type.
-  template <class Writer>
-  constexpr ADVENTURE_STRONG_INLINE void derivative_impl(Writer &&w,
-                                                         T coeff) const {
+  template <class... Args>
+  constexpr ADVENTURE_STRONG_INLINE void derivative_impl(T coeff,
+                                                         Args &&...args) const {
     if constexpr (parent_count<First>::value != 0) {
       const T factor = coeff * Op::derivative(first.value());
-      first.derivative(w, factor);
+      first.derivative(factor, std::forward<Args>(args)...);
     }
   }
 };
