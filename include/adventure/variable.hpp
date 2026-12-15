@@ -34,7 +34,7 @@ class Variable : public ExprBase<Variable<T>, T> {
   /// The type used to store variables within child expressions.
   using StorageType = Variable<T>;
   /// An invalid index, used by inactive variables.
-  static constexpr index_t invalid_idx = static_cast<index_t>(-1);
+  static constexpr tape_index_t invalid_idx = static_cast<tape_index_t>(-1);
 
   /// Default constructor (uninitialized, variable not tracked).
   constexpr ADVENTURE_STRONG_INLINE Variable()
@@ -124,7 +124,7 @@ class Variable : public ExprBase<Variable<T>, T> {
   }
 
   /// Return the tape index of this variable.
-  constexpr index_t tape_index() const { return idx; }
+  constexpr tape_index_t tape_index() const { return idx; }
 
   /// Whether this variable is tracked on a tape.
   constexpr bool is_active() const { return idx != invalid_idx; }
@@ -189,7 +189,7 @@ class Variable : public ExprBase<Variable<T>, T> {
 
  private:
   /// Index of this Variable on the tape. #invalid_idx if it is inactive.
-  index_t idx;
+  tape_index_t idx;
   /// Primal value of this Variable.
   T primal_;
   /// Pointer to the tape that this variable was registered on.
@@ -202,7 +202,7 @@ class Variable : public ExprBase<Variable<T>, T> {
    * @param tape_ptr A pointer to a tape instance that this variable will be
    *  attached to.
    */
-  explicit Variable(index_t index, T primal, Tape<T> *tape_ptr)
+  explicit Variable(tape_index_t index, T primal, Tape<T> *tape_ptr)
       : idx(index), primal_(primal), tape_ptr(tape_ptr) {}
 
   // Grant tape access to private members for registration.
@@ -258,8 +258,7 @@ struct EdgeWriter {
    *  edges written so far (`used`). Otherwise, the edge will be merged with the
    *  existing edge by adding their coefficients.
    */
-  ADVENTURE_STRONG_INLINE void operator()(typename Tape<T>::index_type parent,
-                                          T coeff) {
+  ADVENTURE_STRONG_INLINE void operator()(tape_index_t parent, T coeff) {
     if (coeff == T(0)) return;
 
     for (std::uint8_t i = 0; i < used; ++i) {
@@ -349,7 +348,7 @@ ADVENTURE_STRONG_INLINE Variable<typename Expr::scalar_type> materialise(
   tape_ptr->arities.push_back(writer.used);
   tape_ptr->adj.push_back(0);
 
-  index_t idx = tape_ptr->arities.size() - 1;
+  tape_index_t idx = tape_ptr->arities.size() - 1;
   return Variable<T>(idx, primal, tape_ptr);
 }
 

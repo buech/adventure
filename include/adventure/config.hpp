@@ -11,8 +11,8 @@
 #include <cstdint>
 #include <type_traits>
 
-#ifndef ADVENTURE_INDEX_TYPE
-#define ADVENTURE_INDEX_TYPE std::uint32_t
+#ifndef ADVENTURE_TAPE_INDEX_TYPE
+#define ADVENTURE_TAPE_INDEX_TYPE std::uint32_t
 #endif
 
 #ifndef ADVENTURE_STRONG_INLINE
@@ -30,13 +30,13 @@
 namespace adventure {
 
 /// The concrete type that the library will use for tape indices.
-using index_t = ADVENTURE_INDEX_TYPE;
+using tape_index_t = ADVENTURE_TAPE_INDEX_TYPE;
 
 // Compile-time sanity check. The index must be an unsigned integral type.
-static_assert(std::is_integral_v<index_t>,
-              "ADVENTURE_INDEX_TYPE must be an integral type");
-static_assert(!std::is_signed_v<index_t>,
-              "ADVENTURE_INDEX_TYPE must be unsigned (signed indices make "
+static_assert(std::is_integral_v<tape_index_t>,
+              "ADVENTURE_TAPE_INDEX_TYPE must be an integral type");
+static_assert(!std::is_signed_v<tape_index_t>,
+              "ADVENTURE_TAPE_INDEX_TYPE must be unsigned (signed indices make "
               "overflow detection ambiguous)");
 
 }  // namespace adventure

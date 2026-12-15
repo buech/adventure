@@ -3,6 +3,7 @@
 #include <cmath>
 #include <vector>
 
+#include "adventure/config.hpp"
 #include "adventure/tape.hpp"
 #include "adventure/variable.hpp"
 
@@ -16,10 +17,10 @@ void f(const Var &x, Var &y) {
 TEST(MultiTape, SimpleGradient) {
   ad::Tape<double> tape;
   ad::Variable<double> x(2.0);
-  ad::index_t idx_x = tape.register_input(x);
+  ad::tape_index_t idx_x = tape.register_input(x);
   ad::Variable<double> y;
   f(x, y);
-  ad::index_t idx_y = tape.register_output(y);
+  ad::tape_index_t idx_y = tape.register_output(y);
   tape.adj_at(idx_y) = 1.0;
   tape.backward();
   const double &grad = tape.adj_at(idx_x);
@@ -29,7 +30,7 @@ TEST(MultiTape, SimpleGradient) {
 TEST(MultiTape, MultipleTapes) {
   const std::size_t N = 3;
   std::vector<ad::Tape<double>> tapes(N);
-  std::vector<ad::index_t> idx_x(N), idx_y(N);
+  std::vector<ad::tape_index_t> idx_x(N), idx_y(N);
   std::vector<double> inputs = {0.2, 0.4, 0.6};
   std::vector<double> seeds = {1.0, 2.0, 3.0};
 
@@ -53,7 +54,7 @@ TEST(MultiTape, MultipleTapes) {
 TEST(MultiTape, ResetAndReevaluate) {
   const std::size_t N = 3;
   std::vector<ad::Tape<double>> tapes(N);
-  std::vector<ad::index_t> idx_x(N), idx_y(N);
+  std::vector<ad::tape_index_t> idx_x(N), idx_y(N);
   std::vector<double> inputs = {0.2, 0.4, 0.6};
   std::vector<double> seeds1 = {1.0, 2.0, 3.0};
   std::vector<double> seeds2 = {2.5, 4.5, 6.5};

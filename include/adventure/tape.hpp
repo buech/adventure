@@ -25,7 +25,7 @@ namespace adventure {
 template <typename T>
 struct Edge {
   /// The index of the parent node.
-  index_t parent;
+  tape_index_t parent;
   /// The partial derivative of the operation with respect to the parent.
   T coeff;
 };
@@ -37,9 +37,6 @@ struct Edge {
 template <typename T>
 class Tape {
  public:
-  /// Type used for tape indices.
-  using index_type = index_t;
-
   /// Arities (number of unique expression arguments) per node.
   internal::DynamicArray<std::uint8_t> arities;
   /// Edges per node.
@@ -61,11 +58,11 @@ class Tape {
   std::size_t size() const { return arities.size(); }
 
   /// Maximum representable index value.
-  static constexpr index_type max_index =
-      std::numeric_limits<index_type>::max();
+  static constexpr tape_index_t max_index =
+      std::numeric_limits<tape_index_t>::max();
 
   /// Add a leaf node (no parents/incoming edges) to the tape.
-  ADVENTURE_STRONG_INLINE index_type add_leaf() {
+  ADVENTURE_STRONG_INLINE tape_index_t add_leaf() {
     // The index that this node will receive.
     std::size_t next = arities.size();
     assert(next <= static_cast<std::size_t>(max_index) &&
@@ -76,7 +73,7 @@ class Tape {
     arities.push_back(static_cast<std::uint8_t>(0));
     adj.push_back(0);
 
-    return static_cast<index_type>(next);
+    return static_cast<tape_index_t>(next);
   }
 
   /// Add a unary node (one parent/incoming edge) to the tape.
@@ -85,7 +82,7 @@ class Tape {
    * @param c The partial derivative of the unary operation with respect to the
    *  given parent.
    */
-  ADVENTURE_STRONG_INLINE index_type add_unary(index_type p, T c) {
+  ADVENTURE_STRONG_INLINE tape_index_t add_unary(tape_index_t p, T c) {
     // The index that this node will receive.
     std::size_t next = arities.size();
     assert(next <= static_cast<std::size_t>(max_index) &&
@@ -99,7 +96,7 @@ class Tape {
     arities.push_back(static_cast<std::uint8_t>(1));
     adj.push_back(0);
 
-    return static_cast<index_type>(next);
+    return static_cast<tape_index_t>(next);
   }
 
   /// Register an input variable on this tape.
@@ -109,7 +106,7 @@ class Tape {
    * @return The tape index of the registered variable.
    */
   template <typename U>
-  index_t register_input(U &var) {
+  tape_index_t register_input(U &var) {
     var.idx = add_leaf();
     var.tape_ptr = this;
     return var.idx;
@@ -122,7 +119,7 @@ class Tape {
    * @return The tape index of the registered variable.
    */
   template <typename U>
-  index_t register_output(U &var) {
+  tape_index_t register_output(U &var) {
     if (!var.is_active())
       var.idx = add_leaf();
     else
@@ -182,12 +179,12 @@ class Tape {
   /**
    * @param idx The tape index at which to access the adjoint value.
    */
-  const T &adj_at(index_type idx) const { return adj[idx]; }
+  const T &adj_at(tape_index_t idx) const { return adj[idx]; }
   /// Access the adjoint value stored at the given tape index.
   /**
    * @param idx The tape index at which to access the adjoint value.
    */
-  T &adj_at(index_type idx) { return adj[idx]; }
+  T &adj_at(tape_index_t idx) { return adj[idx]; }
 };
 
 /// Get a reference to the global thread-local tape instance.
