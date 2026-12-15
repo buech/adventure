@@ -38,7 +38,7 @@ class Variable : public ExprBase<Variable<T>, T> {
 
   /// Default constructor (uninitialized, variable not tracked).
   constexpr ADVENTURE_STRONG_INLINE Variable()
-      : idx(invalid_idx), primal_(T(0)), tape_ptr(nullptr) {}
+      : idx_(invalid_idx), primal_(T(0)), tape_ptr_(nullptr) {}
 
   /// Construct a variable with a given value.
   /**
@@ -48,7 +48,7 @@ class Variable : public ExprBase<Variable<T>, T> {
    * @param v Primal value of the variable.
    */
   constexpr ADVENTURE_STRONG_INLINE Variable(T v)
-      : idx(invalid_idx), primal_(v), tape_ptr(nullptr) {}
+      : idx_(invalid_idx), primal_(v), tape_ptr_(nullptr) {}
 
   /// Copy constructor. Shallow copy of the tape index and primal value.
   /**
@@ -63,10 +63,10 @@ class Variable : public ExprBase<Variable<T>, T> {
    * in an invalid state.
    */
   constexpr ADVENTURE_STRONG_INLINE Variable(Variable &&other)
-      : idx(other.idx), primal_(other.primal_), tape_ptr(other.tape_ptr) {
-    other.idx = invalid_idx;
+      : idx_(other.idx_), primal_(other.primal_), tape_ptr_(other.tape_ptr_) {
+    other.idx_ = invalid_idx;
     other.primal_ = T(0);
-    other.tape_ptr = nullptr;
+    other.tape_ptr_ = nullptr;
   }
 
   constexpr ~Variable() = default;
@@ -88,12 +88,12 @@ class Variable : public ExprBase<Variable<T>, T> {
   template <class Writer>
   ADVENTURE_STRONG_INLINE void derivative_impl(Writer &&w, T coeff) const {
     if (is_active()) {
-      w(idx, coeff);
+      w(idx_, coeff);
     }
   }
 
   /// Get a pointer to the tape that this variable is regsitered on.
-  constexpr Tape<T> *get_tape_ptr() const { return tape_ptr; }
+  constexpr Tape<T> *get_tape_ptr() const { return tape_ptr_; }
 
   /// Access the gradient (adjoint) of this variable.
   /**
@@ -108,9 +108,9 @@ class Variable : public ExprBase<Variable<T>, T> {
     if (!is_active())
       throw std::logic_error(
           "Only gradients of active variables can be accessed!");
-    if (!tape_ptr)
+    if (!tape_ptr_)
       throw std::logic_error("Active variable is not attached to a tape!");
-    return tape_ptr->adj_at(idx);
+    return tape_ptr_->adj_at(idx_);
   }
 
   /// Access the gradient (adjoint) of this variable; const version.
@@ -118,16 +118,16 @@ class Variable : public ExprBase<Variable<T>, T> {
     if (!is_active())
       throw std::logic_error(
           "Only gradients of active variables can be accessed!");
-    if (!tape_ptr)
+    if (!tape_ptr_)
       throw std::logic_error("Active variable is not attached to a tape!");
-    return tape_ptr->adj_at(idx);
+    return tape_ptr_->adj_at(idx_);
   }
 
   /// Return the tape index of this variable.
-  constexpr tape_index_t tape_index() const { return idx; }
+  constexpr tape_index_t tape_index() const { return idx_; }
 
   /// Whether this variable is tracked on a tape.
-  constexpr bool is_active() const { return idx != invalid_idx; }
+  constexpr bool is_active() const { return idx_ != invalid_idx; }
 
   /// Copy-assignment.
   /**
@@ -141,18 +141,18 @@ class Variable : public ExprBase<Variable<T>, T> {
 #ifndef ADVENTURE_SHALLOW_COPY
       primal_ = other.primal_;
       if (other.is_active()) {
-        if (idx == other.idx) return *this;
+        if (idx_ == other.idx_) return *this;
         // Record y = x as a unary node with derivative 1.
-        tape_ptr = other.tape_ptr;
-        idx = tape_ptr->add_unary(other.idx, T(1));
+        tape_ptr_ = other.tape_ptr_;
+        idx_ = tape_ptr_->add_unary(other.idx_, T(1));
       } else {
-        idx = invalid_idx;
-        tape_ptr = nullptr;
+        idx_ = invalid_idx;
+        tape_ptr_ = nullptr;
       }
 #else
-      idx = other.idx;
+      idx_ = other.idx_;
       primal_ = other.primal_;
-      tape_ptr = other.tape_ptr;
+      tape_ptr_ = other.tape_ptr_;
 #endif
     }
     return *this;
@@ -165,12 +165,12 @@ class Variable : public ExprBase<Variable<T>, T> {
    */
   ADVENTURE_STRONG_INLINE Variable &operator=(Variable &&other) {
     if (this != &other) {
-      idx = other.idx;
+      idx_ = other.idx_;
       primal_ = other.primal_;
-      tape_ptr = other.tape_ptr;
-      other.idx = invalid_idx;
+      tape_ptr_ = other.tape_ptr_;
+      other.idx_ = invalid_idx;
       other.primal_ = T(0);
-      other.tape_ptr = nullptr;
+      other.tape_ptr_ = nullptr;
     }
     return *this;
   }
@@ -182,18 +182,18 @@ class Variable : public ExprBase<Variable<T>, T> {
    */
   ADVENTURE_STRONG_INLINE Variable &operator=(T rhs) {
     primal_ = rhs;
-    idx = invalid_idx;
-    tape_ptr = nullptr;
+    idx_ = invalid_idx;
+    tape_ptr_ = nullptr;
     return *this;
   }
 
  private:
   /// Index of this Variable on the tape. #invalid_idx if it is inactive.
-  tape_index_t idx;
+  tape_index_t idx_;
   /// Primal value of this Variable.
   T primal_;
   /// Pointer to the tape that this variable was registered on.
-  Tape<T> *tape_ptr;
+  Tape<T> *tape_ptr_;
 
   /// Construct a Variable from an existing tape index, primal and tape pointer.
   /**
@@ -203,7 +203,7 @@ class Variable : public ExprBase<Variable<T>, T> {
    *  attached to.
    */
   explicit Variable(tape_index_t index, T primal, Tape<T> *tape_ptr)
-      : idx(index), primal_(primal), tape_ptr(tape_ptr) {}
+      : idx_(index), primal_(primal), tape_ptr_(tape_ptr) {}
 
   // Grant tape access to private members for registration.
   friend Tape<T>;

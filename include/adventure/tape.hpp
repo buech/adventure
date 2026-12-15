@@ -132,9 +132,9 @@ class Tape {
    */
   template <typename U>
   tape_index_t register_input(U &var) {
-    var.idx = add_node(/*arity*/ 0);
-    var.tape_ptr = this;
-    return var.idx;
+    var.idx_ = add_node(/*arity*/ 0);
+    var.tape_ptr_ = this;
+    return var.idx_;
   }
 
   /// Register an output variable on this tape.
@@ -146,11 +146,11 @@ class Tape {
   template <typename U>
   tape_index_t register_output(U &var) {
     if (!var.is_active())
-      var.idx = add_node(/*arity*/ 0);
+      var.idx_ = add_node(/*arity*/ 0);
     else
-      var.idx = add_unary(var.idx, T(1));
-    var.tape_ptr = this;
-    return var.idx;
+      var.idx_ = add_unary(var.idx_, T(1));
+    var.tape_ptr_ = this;
+    return var.idx_;
   }
 
   /// Reset all adjoints to zero.
