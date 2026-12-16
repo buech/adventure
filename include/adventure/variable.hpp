@@ -34,7 +34,7 @@ class Variable : public ExprBase<Variable<T>, T> {
   /// The type used to store variables within child expressions.
   using StorageType = Variable<T>;
   /// An invalid index, used by inactive variables.
-  static constexpr tape_index_t invalid_idx = static_cast<tape_index_t>(-1);
+  static constexpr tape_index_t invalid_idx = Tape<T>::invalid_idx;
 
   /// Default constructor (uninitialized, variable not tracked).
   constexpr ADVENTURE_STRONG_INLINE Variable()
@@ -247,14 +247,9 @@ class Variable : public ExprBase<Variable<T>, T> {
     auto *tape_ptr = get_tape_ptr(e);
     if (!tape_ptr) return Variable<T>(primal);
 
-    EdgeWriter<T> writer(*tape_ptr);
-    e.derivative(writer, T(1));
+    const tape_index_t idx = tape_ptr->process_expression(e);
+    if (idx == invalid_idx) return Variable<T>(primal);
 
-    if (writer.used == 0) {
-      return Variable<T>(primal);
-    }
-
-    const tape_index_t idx = tape_ptr->add_node(writer.used);
     return Variable<T>(idx, primal, tape_ptr);
   }
 
