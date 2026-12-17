@@ -162,7 +162,7 @@ class Tape {
    */
   template <class Expr>
   ADVENTURE_STRONG_INLINE tape_index_t process_expression(const Expr &e) {
-    EdgeWriter writer(*this);
+    EdgeWriter writer(edges_);
     e.derivative(writer, T(1));
 
     if (writer.used == 0) {
@@ -179,7 +179,7 @@ class Tape {
    */
   struct EdgeWriter {
     /// A reference to the backing tape storage to which edges will be written.
-    Tape<T> &tape;
+    internal::DynamicArray<Edge<T>> &edges;
     /// The index of the first edge starting from which derivatives are written.
     /**
      * Used for merging duplicate edges.
@@ -189,7 +189,8 @@ class Tape {
     std::uint8_t used = 0;
 
     /// Construct a writer from an edge storage and a starting position.
-    explicit EdgeWriter(Tape<T> &t) : tape(t), start(t.edges_.size()) {}
+    explicit EdgeWriter(internal::DynamicArray<Edge<T>> &edges)
+        : edges(edges), start(edges.size()) {}
 
     /// Write an edge defined by a parent index and a coefficient to the tape.
     /**
@@ -203,7 +204,7 @@ class Tape {
       if (coeff == T(0)) return;
 
       for (std::uint8_t i = 0; i < used; ++i) {
-        auto &edge = tape.edges_[start + i];
+        auto &edge = edges[start + i];
         if (edge.parent == parent) {
           // same parent, just add the coefficient
           edge.coeff += coeff;
@@ -211,7 +212,7 @@ class Tape {
         }
       }
 
-      tape.edges_.emplace_back(parent, coeff);
+      edges.emplace_back(parent, coeff);
       ++used;
     }
   };
