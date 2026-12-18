@@ -180,6 +180,50 @@ class Variable : public ExprBase<Variable<T>, T> {
     return *this;
   }
 
+  ADVENTURE_STRONG_INLINE Variable &operator+=(T rhs) {
+    *this = *this + rhs;
+    return *this;
+  }
+
+  ADVENTURE_STRONG_INLINE Variable &operator-=(T rhs) {
+    *this = *this - rhs;
+    return *this;
+  }
+
+  ADVENTURE_STRONG_INLINE Variable &operator*=(T rhs) {
+    *this = *this * rhs;
+    return *this;
+  }
+
+  ADVENTURE_STRONG_INLINE Variable &operator/=(T rhs) {
+    *this = *this / rhs;
+    return *this;
+  }
+
+  template <class Expr>
+  ADVENTURE_STRONG_INLINE Variable &operator+=(const ExprBase<Expr, T> &rhs) {
+    *this = *this + rhs;
+    return *this;
+  }
+
+  template <class Expr>
+  ADVENTURE_STRONG_INLINE Variable &operator-=(const ExprBase<Expr, T> &rhs) {
+    *this = *this - rhs;
+    return *this;
+  }
+
+  template <class Expr>
+  ADVENTURE_STRONG_INLINE Variable &operator*=(const ExprBase<Expr, T> &rhs) {
+    *this = *this * rhs;
+    return *this;
+  }
+
+  template <class Expr>
+  ADVENTURE_STRONG_INLINE Variable &operator/=(const ExprBase<Expr, T> &rhs) {
+    *this = *this / rhs;
+    return *this;
+  }
+
  private:
   /// Index of this Variable on the tape. #invalid_idx if it is inactive.
   tape_index_t idx_;
@@ -279,57 +323,5 @@ class Variable : public ExprBase<Variable<T>, T> {
 /// Variable is a leaf node with a single parent (itself) when active.
 template <class T>
 struct parent_count<Variable<T>> : std::integral_constant<std::size_t, 1> {};
-
-template <class T>
-ADVENTURE_STRONG_INLINE auto &operator+=(Variable<T> &lhs, T rhs) {
-  lhs = lhs + rhs;
-  return lhs;
-}
-
-template <class T>
-ADVENTURE_STRONG_INLINE auto &operator-=(Variable<T> &lhs, T rhs) {
-  lhs = lhs - rhs;
-  return lhs;
-}
-
-template <class T>
-ADVENTURE_STRONG_INLINE auto &operator*=(Variable<T> &lhs, T rhs) {
-  lhs = lhs * rhs;
-  return lhs;
-}
-
-template <class T>
-ADVENTURE_STRONG_INLINE auto &operator/=(Variable<T> &lhs, T rhs) {
-  lhs = lhs / rhs;
-  return lhs;
-}
-
-template <class T, class Expr,
-          std::enable_if_t<std::is_base_of_v<ExprBase<Expr, T>, Expr>, int> = 0>
-ADVENTURE_STRONG_INLINE auto &operator+=(Variable<T> &lhs, const Expr &rhs) {
-  lhs = lhs + rhs;
-  return lhs;
-}
-
-template <class T, class Expr,
-          std::enable_if_t<std::is_base_of_v<ExprBase<Expr, T>, Expr>, int> = 0>
-ADVENTURE_STRONG_INLINE auto &operator-=(Variable<T> &lhs, const Expr &rhs) {
-  lhs = lhs - rhs;
-  return lhs;
-}
-
-template <class T, class Expr,
-          std::enable_if_t<std::is_base_of_v<ExprBase<Expr, T>, Expr>, int> = 0>
-ADVENTURE_STRONG_INLINE auto &operator*=(Variable<T> &lhs, const Expr &rhs) {
-  lhs = lhs * rhs;
-  return lhs;
-}
-
-template <class T, class Expr,
-          std::enable_if_t<std::is_base_of_v<ExprBase<Expr, T>, Expr>, int> = 0>
-ADVENTURE_STRONG_INLINE auto &operator/=(Variable<T> &lhs, const Expr &rhs) {
-  lhs = lhs / rhs;
-  return lhs;
-}
 
 }  // namespace adventure
