@@ -29,8 +29,6 @@ TYPED_TEST(ValueAccessTest, ConstValueAccess) {
   const ad::Variable<Scalar> v(Scalar(3.14));
 
   EXPECT_EQ(v.value(), Scalar(3.14));
-  // Verify it's the same as value_impl()
-  EXPECT_EQ(v.value(), v.value_impl());
 }
 
 TYPED_TEST(ValueAccessTest, NonConstValueAccessAndMutation) {
@@ -42,7 +40,6 @@ TYPED_TEST(ValueAccessTest, NonConstValueAccessAndMutation) {
   // Mutate via value()
   v.value() = Scalar(2.5);
   EXPECT_EQ(v.value(), Scalar(2.5));
-  EXPECT_EQ(v.value_impl(), Scalar(2.5));
 }
 
 TYPED_TEST(ValueAccessTest, ExprBaseValueAccess) {

@@ -155,11 +155,15 @@ struct ConstExpr : ExprBase<ConstExpr<T>, T> {
   T result;
   /// Construct a constant expression from a given value.
   constexpr explicit ConstExpr(T v) : result(v) {}
+
+ private:
   /// Implementation of the value access for this expression type.
   constexpr ADVENTURE_STRONG_INLINE T value_impl() const { return result; }
   /// Implementation of derivative writing for this expression type; a no-op.
   template <class... Args>
   constexpr ADVENTURE_STRONG_INLINE void derivative_impl(T, Args &&...) const {}
+  /// Friend declaration, so the CRTP base class has access to implementations.
+  friend ExprBase<ConstExpr, T>;
 };
 
 /// Expression representing an operation with two inputs.
@@ -200,6 +204,7 @@ struct BinExpr : ExprBase<BinExpr<Op, First, Second, T>, T> {
         second(second),
         result(Op::value(first.value(), second.value())) {}
 
+ private:
   /// Implementation of the value access for this expression type.
   constexpr ADVENTURE_STRONG_INLINE T value_impl() const { return result; }
 
@@ -223,6 +228,9 @@ struct BinExpr : ExprBase<BinExpr<Op, First, Second, T>, T> {
       second.derivative(right_coeff, std::forward<Args>(args)...);
     }
   }
+
+  /// Friend declaration, so the CRTP base class has access to implementations.
+  friend ExprBase<BinExpr, T>;
 };
 
 /// Lifts scalars into the expression system.
@@ -256,6 +264,7 @@ struct UnaryExpr : ExprBase<UnaryExpr<Op, First, T>, T> {
   template <class E_>
   explicit UnaryExpr(E_ &e) : first(e), result(Op::value(first.value())) {}
 
+ private:
   /// Implementation of the value access for this expression type.
   constexpr ADVENTURE_STRONG_INLINE T value_impl() const { return result; }
 
@@ -268,6 +277,9 @@ struct UnaryExpr : ExprBase<UnaryExpr<Op, First, T>, T> {
       first.derivative(factor, std::forward<Args>(args)...);
     }
   }
+
+  /// Friend declaration, so the CRTP base class has access to implementations.
+  friend ExprBase<UnaryExpr, T>;
 };
 
 template <class L, class R, class T>

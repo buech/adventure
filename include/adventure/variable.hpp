@@ -71,6 +71,7 @@ class Variable : public ExprBase<Variable<T>, T> {
 
   constexpr ~Variable() = default;
 
+ private:
   /// Implementation of value access for variables; const version
   constexpr ADVENTURE_STRONG_INLINE const T &value_impl() const {
     return primal_;
@@ -95,6 +96,10 @@ class Variable : public ExprBase<Variable<T>, T> {
     if (is_active()) writer(idx_, coeff);
   }
 
+  /// Friend declaration, so the CRTP base class has access to implementations.
+  friend ExprBase<Variable, T>;
+
+ public:
   /// Get a pointer to the tape that this variable is regsitered on.
   constexpr Tape<T> *get_tape_ptr() const { return tape_ptr_; }
 
