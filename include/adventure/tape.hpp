@@ -162,61 +162,18 @@ class Tape {
    */
   template <class Expr>
   ADVENTURE_STRONG_INLINE tape_index_t process_expression(const Expr &e) {
-    EdgeWriter writer(edges_);
-    e.derivative(T(1), writer);
+    const std::size_t start = edges_.size();
+    e.derivative(T(1), edges_);
+    const std::size_t num_active_args = edges_.size() - start;
 
-    if (writer.used == 0) {
+    if (num_active_args == 0) {
       return invalid_idx;
     }
 
-    return add_node(writer.used);
+    return add_node(num_active_args);
   }
 
  private:
-  /// Functor that writes edges for a derivative chain to a tape.
-  /**
-   * Duplicate edges, i.e. edges from the same input, are merged.
-   */
-  struct EdgeWriter {
-    /// A reference to the backing tape storage to which edges will be written.
-    internal::DynamicArray<Edge<T>> &edges;
-    /// The index of the first edge starting from which derivatives are written.
-    /**
-     * Used for merging duplicate edges.
-     */
-    std::size_t start;
-    /// The number of edges written to the tape.
-    std::uint8_t used = 0;
-
-    /// Construct a writer from an edge storage and a starting position.
-    explicit EdgeWriter(internal::DynamicArray<Edge<T>> &edges)
-        : edges(edges), start(edges.size()) {}
-
-    /// Write an edge defined by a parent index and a coefficient to the tape.
-    /**
-     * @note The edge is only written to the tape if the coefficient is non-zero
-     *  and if the given parent index was not yet written to the tape within the
-     *  current range defined by the starting position (`start`) and the number
-     *  of edges written so far (`used`). Otherwise, the edge will be merged
-     *  with the existing edge by adding their coefficients.
-     */
-    ADVENTURE_STRONG_INLINE void operator()(tape_index_t parent, T coeff) {
-      if (coeff == T(0)) return;
-
-      for (std::uint8_t i = 0; i < used; ++i) {
-        auto &edge = edges[start + i];
-        if (edge.parent == parent) {
-          // same parent, just add the coefficient
-          edge.coeff += coeff;
-          return;
-        }
-      }
-
-      edges.emplace_back(parent, coeff);
-      ++used;
-    }
-  };
-
   /// Add a node to the tape.
   /**
    * @note This does not add any edges. Any edges that are added before a new

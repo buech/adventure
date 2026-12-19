@@ -84,16 +84,16 @@ class Variable : public ExprBase<Variable<T>, T> {
   /**
    * The derivative corresponding to this variable is only added to the tape if
    * the variable is active, i.e. if it is the result of an active expression or
-   * explicitly registered as active, and if the egde coefficient is non-zero.
+   * explicitly registered as active, and if the edge coefficient is non-zero.
    *
-   * @tparam EdgeWriter The type of the edge writer that writes edges to a tape.
-   * @param writer The edge writer that writes edges to a tape.
+   * @tparam Edges The type of the edge storage to which edges are written.
+   * @param edges The edge storage to which edges are written.
    * @param coeff The coefficient/partial derivative of the current edge.
    */
-  template <class EdgeWriter>
-  ADVENTURE_STRONG_INLINE void derivative_impl(T coeff,
-                                               EdgeWriter &&writer) const {
-    if (is_active()) writer(idx_, coeff);
+  template <class Edges>
+  ADVENTURE_STRONG_INLINE void derivative_impl(T coeff, Edges &edges) const {
+    if (!is_active() || coeff == T(0)) return;
+    edges.emplace_back(idx_, coeff);
   }
 
   /// Friend declaration, so the CRTP base class has access to implementations.
