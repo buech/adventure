@@ -21,6 +21,8 @@ template <class T>
 struct ConstExpr;
 template <class Op, class L, class R, class T>
 struct BinExpr;
+template <class Op, class First, class Second, class Third, class T>
+struct TernaryExpr;
 template <class Op, class E, class T>
 struct UnaryExpr;
 
@@ -61,48 +63,48 @@ struct ExprBase {
         coeff, std::forward<Args>(args)...);
   }
   constexpr ADVENTURE_STRONG_INLINE auto operator+(T r) const {
-    const ConstExpr<T> scalar{r};
+    ConstExpr<T> scalar{r};
     return BinExpr<AddOp, Derived, ConstExpr<T>, T>(
-        static_cast<const Derived &>(*this), scalar);
+        static_cast<const Derived &>(*this), std::move(scalar));
   }
   friend constexpr ADVENTURE_STRONG_INLINE auto operator+(T l,
                                                           const ExprBase &r) {
-    const ConstExpr<T> scalar{l};
+    ConstExpr<T> scalar{l};
     return BinExpr<AddOp, ConstExpr<T>, Derived, T>(
-        scalar, static_cast<const Derived &>(r));
+        std::move(scalar), static_cast<const Derived &>(r));
   }
   constexpr ADVENTURE_STRONG_INLINE auto operator-(T r) const {
-    const ConstExpr<T> scalar{r};
+    ConstExpr<T> scalar{r};
     return BinExpr<SubOp, Derived, ConstExpr<T>, T>(
-        static_cast<const Derived &>(*this), scalar);
+        static_cast<const Derived &>(*this), std::move(scalar));
   }
   friend constexpr ADVENTURE_STRONG_INLINE auto operator-(T l,
                                                           const ExprBase &r) {
-    const ConstExpr<T> scalar{l};
+    ConstExpr<T> scalar{l};
     return BinExpr<SubOp, ConstExpr<T>, Derived, T>(
-        scalar, static_cast<const Derived &>(r));
+        std::move(scalar), static_cast<const Derived &>(r));
   }
   constexpr ADVENTURE_STRONG_INLINE auto operator*(T r) const {
-    const ConstExpr<T> scalar{r};
+    ConstExpr<T> scalar{r};
     return BinExpr<MulOp, Derived, ConstExpr<T>, T>(
-        static_cast<const Derived &>(*this), scalar);
+        static_cast<const Derived &>(*this), std::move(scalar));
   }
   friend constexpr ADVENTURE_STRONG_INLINE auto operator*(T l,
                                                           const ExprBase &r) {
-    const ConstExpr<T> scalar{l};
+    ConstExpr<T> scalar{l};
     return BinExpr<MulOp, ConstExpr<T>, Derived, T>(
-        scalar, static_cast<const Derived &>(r));
+        std::move(scalar), static_cast<const Derived &>(r));
   }
   constexpr ADVENTURE_STRONG_INLINE auto operator/(T r) const {
-    const ConstExpr<T> scalar{r};
+    ConstExpr<T> scalar{r};
     return BinExpr<DivOp, Derived, ConstExpr<T>, T>(
-        static_cast<const Derived &>(*this), scalar);
+        static_cast<const Derived &>(*this), std::move(scalar));
   }
   friend constexpr ADVENTURE_STRONG_INLINE auto operator/(T l,
                                                           const ExprBase &r) {
-    const ConstExpr<T> scalar{l};
+    ConstExpr<T> scalar{l};
     return BinExpr<DivOp, ConstExpr<T>, Derived, T>(
-        scalar, static_cast<const Derived &>(r));
+        std::move(scalar), static_cast<const Derived &>(r));
   }
   /// Whether the lhs expression's value is equal to a scalar value.
   constexpr ADVENTURE_STRONG_INLINE bool operator==(T r) const {
@@ -177,6 +179,13 @@ struct parent_count<BinExpr<Op, L, R, T>>
     : std::integral_constant<std::size_t, parent_count<L>::value +
                                               parent_count<R>::value> {};
 
+/// Specialization for #TernaryExpr; sum of all three expressions' parents.
+template <class Op, class First, class Second, class Third, class T>
+struct parent_count<TernaryExpr<Op, First, Second, Third, T>>
+    : std::integral_constant<std::size_t, parent_count<First>::value +
+                                              parent_count<Second>::value +
+                                              parent_count<Third>::value> {};
+
 /// Specialization for #UnaryExpr.
 template <class Op, class E, class T>
 struct parent_count<UnaryExpr<Op, E, T>> : parent_count<E> {};
@@ -188,7 +197,7 @@ struct parent_count<UnaryExpr<Op, E, T>> : parent_count<E> {};
 template <class T>
 struct ConstExpr : ExprBase<ConstExpr<T>, T> {
   /// The type used to store this expression within child expressions.
-  using StorageType = ConstExpr<T>;
+  using expression_storage_t = ConstExpr<T>;
   /// The value that this expression represents.
   T result;
   /// Construct a constant expression from a given value.
@@ -217,11 +226,12 @@ struct ConstExpr : ExprBase<ConstExpr<T>, T> {
 template <class Op, class First, class Second, class T>
 struct BinExpr : ExprBase<BinExpr<Op, First, Second, T>, T> {
   /// The type used to store this expression within child expressions.
-  using StorageType = BinExpr<Op, First, Second, T>;
+  using expression_storage_t =
+      detail::expression_storage_t<BinExpr<Op, First, Second, T>>;
   /// The first (left-most) input expression of this binary expression.
-  typename First::StorageType first;
+  typename First::expression_storage_t first;
   /// The second input expression of this binary expression.
-  typename Second::StorageType second;
+  typename Second::expression_storage_t second;
   /// The value/result of this expression.
   T result;
 
@@ -237,10 +247,10 @@ struct BinExpr : ExprBase<BinExpr<Op, First, Second, T>, T> {
    *  expression.
    */
   template <class First_, class Second_>
-  BinExpr(First_ &first, Second_ &second)
-      : first(first),
-        second(second),
-        result(Op::value(first.value(), second.value())) {}
+  BinExpr(First_ &&first, Second_ &&second)
+      : first(std::forward<First_>(first)),
+        second(std::forward<Second_>(second)),
+        result(Op::value(this->first.value(), this->second.value())) {}
 
  private:
   /// Implementation of the value access for this expression type.
@@ -271,6 +281,78 @@ struct BinExpr : ExprBase<BinExpr<Op, First, Second, T>, T> {
   friend ExprBase<BinExpr, T>;
 };
 
+/// Expression representing an operation with three inputs.
+/**
+ * @tparam Op The (ternary) operation that this expression represents.
+ * @tparam First The type of the first input expression.
+ * @tparam Second The type of the second input expression.
+ * @tparam Third The type of the third input expression.
+ * @tparam T The scalar/arithmetic type that this expression represents.
+ */
+template <class Op, class First, class Second, class Third, class T>
+struct TernaryExpr : ExprBase<TernaryExpr<Op, First, Second, Third, T>, T> {
+  /// The type used to store this expression within child expressions.
+  using expression_storage_t =
+      detail::expression_storage_t<TernaryExpr<Op, First, Second, Third, T>>;
+  /// The first input expression of this ternary expression.
+  typename First::expression_storage_t first;
+  /// The second input expression of this ternary expression.
+  typename Second::expression_storage_t second;
+  /// The third input expression of this ternary expression.
+  typename Third::expression_storage_t third;
+  /// The value/result of this expression.
+  T result;
+
+  /// Construct a ternary expression from three parent expressions.
+  /**
+   * @tparam First_ The type of the first input expression.
+   * @tparam Second_ The type of the second input expression.
+   * @tparam Third_ The type of the third input expression.
+   * @param first The first input expression.
+   * @param second The second input expression.
+   * @param third The third input expression.
+   */
+  template <class First_, class Second_, class Third_>
+  TernaryExpr(First_ &&first, Second_ &&second, Third_ &&third)
+      : first(std::forward<First_>(first)),
+        second(std::forward<Second_>(second)),
+        third(std::forward<Third_>(third)),
+        result(Op::value(this->first.value(), this->second.value(),
+                         this->third.value())) {}
+
+ private:
+  /// Implementation of the value access for this expression type.
+  constexpr ADVENTURE_STRONG_INLINE T value_impl() const { return result; }
+
+  /// Implementation of derivative writing for this expression type.
+  /**
+   * The expression tree is evaluated depth-first, starting with the first
+   * input expression and continuing through the second and third.
+   */
+  template <class... Args>
+  constexpr ADVENTURE_STRONG_INLINE void derivative_impl(T coeff,
+                                                         Args &&...args) const {
+    if constexpr (parent_count<First>::value != 0) {
+      first.derivative(
+          coeff * Op::coeff_first(first.value(), second.value(), third.value()),
+          std::forward<Args>(args)...);
+    }
+    if constexpr (parent_count<Second>::value != 0) {
+      second.derivative(coeff * Op::coeff_second(first.value(), second.value(),
+                                                 third.value()),
+                        std::forward<Args>(args)...);
+    }
+    if constexpr (parent_count<Third>::value != 0) {
+      third.derivative(
+          coeff * Op::coeff_third(first.value(), second.value(), third.value()),
+          std::forward<Args>(args)...);
+    }
+  }
+
+  /// Friend declaration, so the CRTP base class has access to implementations.
+  friend ExprBase<TernaryExpr, T>;
+};
+
 /// Lifts scalars into the expression system.
 template <class T>
 constexpr ADVENTURE_STRONG_INLINE auto as_expr(T v) {
@@ -288,9 +370,10 @@ constexpr ADVENTURE_STRONG_INLINE auto as_expr(T v) {
 template <class Op, class First, class T>
 struct UnaryExpr : ExprBase<UnaryExpr<Op, First, T>, T> {
   /// The type used to store this expression within child expressions.
-  using StorageType = UnaryExpr<Op, First, T>;
+  using expression_storage_t =
+      detail::expression_storage_t<UnaryExpr<Op, First, T>>;
   /// The (first and only) input expression of this unary expression.
-  typename First::StorageType first;
+  typename First::expression_storage_t first;
   /// The value/result of this expression.
   T result;
 
@@ -300,7 +383,8 @@ struct UnaryExpr : ExprBase<UnaryExpr<Op, First, T>, T> {
    * @param e The input expression of the unary expression.
    */
   template <class E_>
-  explicit UnaryExpr(E_ &e) : first(e), result(Op::value(first.value())) {}
+  explicit UnaryExpr(E_ &&e)
+      : first(std::forward<E_>(e)), result(Op::value(this->first.value())) {}
 
  private:
   /// Implementation of the value access for this expression type.
@@ -439,7 +523,9 @@ template <class X, class L, class H, class T>
 constexpr ADVENTURE_STRONG_INLINE auto clamp(const ExprBase<X, T> &x,
                                              const ExprBase<L, T> &lo,
                                              const ExprBase<H, T> &hi) {
-  return max(min(x, hi), lo);
+  return TernaryExpr<ClampOp, X, L, H, T>(static_cast<const X &>(x),
+                                          static_cast<const L &>(lo),
+                                          static_cast<const H &>(hi));
 }
 template <class X, class L, class T>
 constexpr ADVENTURE_STRONG_INLINE auto clamp(const ExprBase<X, T> &x,

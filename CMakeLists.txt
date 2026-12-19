@@ -22,6 +22,7 @@ option(ADVENTURE_BUILD_BENCHMARKS "Build benchmarks" ON)
 option(ADVENTURE_BUILD_DOCS "Build documentation" ON)
 option(ADVENTURE_ENABLE_STRONG_INLINE "Enable forced inlining" ON)
 option(ADVENTURE_ENABLE_THREAD_LOCAL "Enable thread-local global tape storage" ON)
+option(ADVENTURE_STORE_SUBEXPRESSIONS_BY_REFERENCE "Store expression subexpressions by reference" ON)
 
 # Header-only interface library
 add_library(adventure INTERFACE)
@@ -30,7 +31,8 @@ target_include_directories(adventure INTERFACE
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 target_compile_definitions(adventure INTERFACE
     ADVENTURE_ENABLE_STRONG_INLINE=$<BOOL:${ADVENTURE_ENABLE_STRONG_INLINE}>
-    ADVENTURE_ENABLE_THREAD_LOCAL=$<BOOL:${ADVENTURE_ENABLE_THREAD_LOCAL}>)
+    ADVENTURE_ENABLE_THREAD_LOCAL=$<BOOL:${ADVENTURE_ENABLE_THREAD_LOCAL}>
+    ADVENTURE_STORE_SUBEXPRESSIONS_BY_REFERENCE=$<BOOL:${ADVENTURE_STORE_SUBEXPRESSIONS_BY_REFERENCE}>)
 
 # Export the INTERFACE target for package use
 export(TARGETS adventure

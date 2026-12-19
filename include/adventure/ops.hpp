@@ -270,4 +270,23 @@ struct PowOp {
   }
 };
 
+struct ClampOp {
+  template <class T>
+  static constexpr T value(const T &x, const T &lo, const T &hi) {
+    return std::max(std::min(x, hi), lo);
+  }
+  template <class T>
+  static constexpr T coeff_first(const T &x, const T &lo, const T &hi) {
+    return (std::min(x, hi) > lo && x < hi) ? T(1) : T(0);
+  }
+  template <class T>
+  static constexpr T coeff_second(const T &x, const T &lo, const T &hi) {
+    return (lo > std::min(x, hi)) ? T(1) : T(0);
+  }
+  template <class T>
+  static constexpr T coeff_third(const T &x, const T &lo, const T &hi) {
+    return (std::min(x, hi) > lo && hi < x) ? T(1) : T(0);
+  }
+};
+
 }  // namespace adventure

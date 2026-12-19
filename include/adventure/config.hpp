@@ -49,7 +49,30 @@
 #endif
 #endif
 
+/// Whether subexpressions will be stored by reference.
+/**
+ * @note With the default reference storage, expressions must be evaluated
+ *  immediately. Do not retain an expression or use it as a subexpression in a
+ *  later statement, as this can leave dangling references. Disable this option
+ *  to store subexpressions by value instead.
+ */
+#ifndef ADVENTURE_STORE_SUBEXPRESSIONS_BY_REFERENCE
+#define ADVENTURE_STORE_SUBEXPRESSIONS_BY_REFERENCE 1
+#endif
+
 namespace adventure {
+
+namespace detail {
+
+#if ADVENTURE_STORE_SUBEXPRESSIONS_BY_REFERENCE
+template <class T>
+using expression_storage_t = const T &;
+#else
+template <class T>
+using expression_storage_t = T;
+#endif
+
+}  // namespace detail
 
 /// The concrete type that the library will use for tape indices.
 using tape_index_t = ADVENTURE_TAPE_INDEX_TYPE;

@@ -32,7 +32,7 @@ template <typename T = double>
 class Variable : public ExprBase<Variable<T>, T> {
  public:
   /// The type used to store variables within child expressions.
-  using StorageType = Variable<T>;
+  using expression_storage_t = detail::expression_storage_t<Variable<T>>;
   /// An invalid index, used by inactive variables.
   static constexpr tape_index_t invalid_idx = Tape<T>::invalid_idx;
 
@@ -270,6 +270,30 @@ class Variable : public ExprBase<Variable<T>, T> {
            "Tape pointers of first and second operand of binary expression do "
            "not match.");
     return a ? a : b;
+  }
+
+  /// Get the tape pointer of an #adventure::TernaryExpr.
+  /**
+   * If multiple sub-expressions' tape pointers are non-nullptr, this asserts
+   * that all pointers are the same. Returns the first non-null pointer, or
+   * nullptr if all sub-expressions are passive.
+   */
+  template <class Op, class First, class Second, class Third>
+  static constexpr Tape<T> *get_tape_ptr(
+      const TernaryExpr<Op, First, Second, Third, T> &e) {
+    auto *a = get_tape_ptr(e.first);
+    auto *b = get_tape_ptr(e.second);
+    auto *c = get_tape_ptr(e.third);
+    assert((!a || !b || a == b) &&
+           "Tape pointers of first and second operand of ternary expression "
+           "do not match.");
+    assert((!a || !c || a == c) &&
+           "Tape pointers of first and third operand of ternary expression "
+           "do not match.");
+    assert((!b || !c || b == c) &&
+           "Tape pointers of second and third operand of ternary expression "
+           "do not match.");
+    return a ? a : (b ? b : c);
   }
 
   /// Get the tape pointer of an #adventure::Variable.
