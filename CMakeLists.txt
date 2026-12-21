@@ -20,12 +20,17 @@ include(GNUInstallDirs)
 option(ADVENTURE_BUILD_TESTS "Build tests" ON)
 option(ADVENTURE_BUILD_BENCHMARKS "Build benchmarks" ON)
 option(ADVENTURE_BUILD_DOCS "Build documentation" ON)
+option(ADVENTURE_ENABLE_STRONG_INLINE "Enable forced inlining" ON)
+option(ADVENTURE_ENABLE_THREAD_LOCAL "Enable thread-local global tape storage" ON)
 
 # Header-only interface library
 add_library(adventure INTERFACE)
 target_include_directories(adventure INTERFACE
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+target_compile_definitions(adventure INTERFACE
+    ADVENTURE_ENABLE_STRONG_INLINE=$<BOOL:${ADVENTURE_ENABLE_STRONG_INLINE}>
+    ADVENTURE_ENABLE_THREAD_LOCAL=$<BOOL:${ADVENTURE_ENABLE_THREAD_LOCAL}>)
 
 # Export the INTERFACE target for package use
 export(TARGETS adventure

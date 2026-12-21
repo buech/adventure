@@ -11,16 +11,42 @@
 #include <cstdint>
 #include <type_traits>
 
+/// The type used for indexing into tapes.
 #ifndef ADVENTURE_TAPE_INDEX_TYPE
 #define ADVENTURE_TAPE_INDEX_TYPE std::uint32_t
 #endif
 
-#ifndef ADVENTURE_STRONG_INLINE
-#define ADVENTURE_STRONG_INLINE inline __attribute__((always_inline))
+/// Turn on/off forced inlining.
+#ifndef ADVENTURE_ENABLE_STRONG_INLINE
+#define ADVENTURE_ENABLE_STRONG_INLINE 1
 #endif
 
+/// Alias for the `inline` keyword, plus potential attributes.
+#ifndef ADVENTURE_STRONG_INLINE
+#if ADVENTURE_ENABLE_STRONG_INLINE
+#define ADVENTURE_STRONG_INLINE inline __attribute__((always_inline))
+#else
+#define ADVENTURE_STRONG_INLINE inline
+#endif
+#endif
+
+/// Turn of/off thread-local global tapes.
+/**
+ * Only applies to the static global tape instance obtained via
+ * #adventure::get_tape() or #adventure::Tape::get_tape(). Tapes created
+ * manually are always local to the thread that created them.
+ */
+#ifndef ADVENTURE_ENABLE_THREAD_LOCAL
+#define ADVENTURE_ENABLE_THREAD_LOCAL 1
+#endif
+
+/// Alias for the `thread_local` keyword, plus potential attributes.
 #ifndef ADVENTURE_THREAD_LOCAL
+#if ADVENTURE_ENABLE_THREAD_LOCAL
 #define ADVENTURE_THREAD_LOCAL thread_local
+#else
+#define ADVENTURE_THREAD_LOCAL
+#endif
 #endif
 
 namespace adventure {
