@@ -22,7 +22,7 @@ TEST(ExceptionSafety, TapeUnchangedAfterException) {
 
   try {
     // Build a variable, then deliberately throw before any tape operation.
-    [[maybe_unused]] ad::Variable<Scalar> x(Scalar(1.0));
+    [[maybe_unused]] ad::Reverse<Scalar> x(Scalar(1.0));
     throw std::runtime_error("intentional");
   } catch (const std::exception &) {
     // Swallow the exception.

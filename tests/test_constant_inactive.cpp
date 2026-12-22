@@ -14,8 +14,8 @@
 namespace ad = adventure;
 
 TEST(ConstantExpression, InactiveVariable) {
-  // A pure constant expression should produce an inactive Variable.
-  ad::Variable<double> c = ad::ConstExpr<double>(5.0);
-  EXPECT_EQ(c.tape_index(), ad::Variable<double>::invalid_idx);
+  // A pure constant expression should produce an inactive variable.
+  ad::Reverse<double> c = ad::ConstExpr<double>(5.0);
+  EXPECT_EQ(c.tape_index(), ad::Reverse<double>::invalid_idx);
   EXPECT_DOUBLE_EQ(c.value(), 5.0);
 }

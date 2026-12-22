@@ -20,9 +20,9 @@ template <typename Scalar>
 void thread_body(Scalar input, Scalar /*expected_grad*/) {
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(input);
+  ad::Reverse<Scalar> x(input);
   tape.register_input(x);
-  ad::Variable<Scalar> y = x * x;  // y = x^2
+  ad::Reverse<Scalar> y = x * x;  // y = x^2
   tape.register_output(y);
   y.grad() = Scalar(1);
   tape.compute_adjoints();

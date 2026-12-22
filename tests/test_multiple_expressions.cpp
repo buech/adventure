@@ -14,20 +14,20 @@
 
 namespace ad = adventure;
 
-TEST(MultipleExpressions, VariableReuse) {
+TEST(MultipleExpressions, ReverseReuse) {
   using Scalar = double;
 
   // 1. Fresh tape and a single input variable.
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(Scalar(3.0));
+  ad::Reverse<Scalar> x(Scalar(3.0));
   tape.register_input(x);  // x becomes leaf node
 
   // 2. First expression: y = x * x
-  ad::Variable<Scalar> y = x * x;  // binary node
+  ad::Reverse<Scalar> y = x * x;  // binary node
 
   // 3. Second expression that re-uses y: z = y + x
-  ad::Variable<Scalar> z = y + x;  // another binary node
+  ad::Reverse<Scalar> z = y + x;  // another binary node
 
   // Seed the output and run compute_adjoints.
   tape.register_output(z);

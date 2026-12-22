@@ -19,10 +19,10 @@ static void BM_Gradient(benchmark::State &state) {
   for (auto _ : state) {
     auto &tape = ad::get_tape<Scalar>();
     tape.clear();
-    ad::Variable<Scalar> x(Scalar(1.0));
+    ad::Reverse<Scalar> x(Scalar(1.0));
     tape.register_input(x);
-    ad::Variable<Scalar> y = x * x * x + exp(x) + log(x) / Scalar(2.0) * x +
-                             Scalar(2.0) * (x + Scalar(1.0));
+    ad::Reverse<Scalar> y = x * x * x + exp(x) + log(x) / Scalar(2.0) * x +
+                            Scalar(2.0) * (x + Scalar(1.0));
     tape.register_output(y);
     y.grad() = Scalar(1);
     tape.compute_adjoints();

@@ -22,9 +22,9 @@ template <typename Scalar, typename Func>
 Scalar unary_gradient(Scalar x, Func f) {
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> var(x);
+  ad::Reverse<Scalar> var(x);
   tape.register_input(var);
-  ad::Variable<Scalar> y = f(var);
+  ad::Reverse<Scalar> y = f(var);
   y.grad() = Scalar(1);
   tape.compute_adjoints();
   return var.grad();
@@ -38,11 +38,11 @@ template <typename Scalar, typename Func>
 std::pair<Scalar, Scalar> binary_gradient(Scalar x, Scalar y, Func f) {
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> vx(x);
-  ad::Variable<Scalar> vy(y);
+  ad::Reverse<Scalar> vx(x);
+  ad::Reverse<Scalar> vy(y);
   tape.register_input(vx);
   tape.register_input(vy);
-  ad::Variable<Scalar> out = f(vx, vy);
+  ad::Reverse<Scalar> out = f(vx, vy);
   out.grad() = Scalar(1);
   tape.compute_adjoints();
   return {vx.grad(), vy.grad()};
@@ -73,17 +73,17 @@ TYPED_TEST(ADTest, TapeClear) {
   using Scalar = typename TestFixture::Scalar;
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(Scalar(1));
+  ad::Reverse<Scalar> x(Scalar(1));
   tape.register_input(x);
-  ad::Variable<Scalar> y = x + x;
+  ad::Reverse<Scalar> y = x + x;
   y.grad() = Scalar(1);
   tape.compute_adjoints();
   Scalar grad1 = x.grad();
 
   tape.clear();
-  ad::Variable<Scalar> x2(Scalar(1));
+  ad::Reverse<Scalar> x2(Scalar(1));
   tape.register_input(x2);
-  ad::Variable<Scalar> y2 = x2 + x2;
+  ad::Reverse<Scalar> y2 = x2 + x2;
   y2.grad() = Scalar(1);
   tape.compute_adjoints();
   Scalar grad2 = x2.grad();
@@ -97,9 +97,9 @@ TYPED_TEST(ADTest, SimpleGradient) {
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
   Scalar x_val = Scalar(2);
-  ad::Variable<Scalar> x(x_val);
+  ad::Reverse<Scalar> x(x_val);
   tape.register_input(x);
-  ad::Variable<Scalar> y = x * x + sin(x);
+  ad::Reverse<Scalar> y = x * x + sin(x);
   expect_near(y.value(), x_val * x_val + std::sin(x_val));
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -113,9 +113,9 @@ TYPED_TEST(ADTest, SinGradient) {
   Scalar x_val = Scalar(0.5);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> var(x_val);
+  ad::Reverse<Scalar> var(x_val);
   tape.register_input(var);
-  ad::Variable<Scalar> y = sin(var);
+  ad::Reverse<Scalar> y = sin(var);
   expect_near(y.value(), std::sin(x_val));
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -129,9 +129,9 @@ TYPED_TEST(ADTest, CosGradient) {
   Scalar x_val = Scalar(0.7);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> var(x_val);
+  ad::Reverse<Scalar> var(x_val);
   tape.register_input(var);
-  ad::Variable<Scalar> y = cos(var);
+  ad::Reverse<Scalar> y = cos(var);
   expect_near(y.value(), std::cos(x_val));
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -145,9 +145,9 @@ TYPED_TEST(ADTest, ExpGradient) {
   Scalar x_val = Scalar(1.2);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> var(x_val);
+  ad::Reverse<Scalar> var(x_val);
   tape.register_input(var);
-  ad::Variable<Scalar> y = exp(var);
+  ad::Reverse<Scalar> y = exp(var);
   expect_near(y.value(), std::exp(x_val));
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -161,9 +161,9 @@ TYPED_TEST(ADTest, LogGradient) {
   Scalar x_val = Scalar(3.0);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> var(x_val);
+  ad::Reverse<Scalar> var(x_val);
   tape.register_input(var);
-  ad::Variable<Scalar> y = log(var);
+  ad::Reverse<Scalar> y = log(var);
   expect_near(y.value(), std::log(x_val));
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -177,9 +177,9 @@ TYPED_TEST(ADTest, Log10Gradient) {
   Scalar x_val = Scalar(3.0);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> var(x_val);
+  ad::Reverse<Scalar> var(x_val);
   tape.register_input(var);
-  ad::Variable<Scalar> y = log10(var);
+  ad::Reverse<Scalar> y = log10(var);
   expect_near(y.value(), std::log10(x_val));
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -192,9 +192,9 @@ TYPED_TEST(ADTest, TanhGradient) {
   Scalar x_val = Scalar(0.9);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> var(x_val);
+  ad::Reverse<Scalar> var(x_val);
   tape.register_input(var);
-  ad::Variable<Scalar> y = tanh(var);
+  ad::Reverse<Scalar> y = tanh(var);
   expect_near(y.value(), std::tanh(x_val));
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -207,9 +207,9 @@ TYPED_TEST(ADTest, SqrtGradient) {
   Scalar x_val = Scalar(4.0);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> var(x_val);
+  ad::Reverse<Scalar> var(x_val);
   tape.register_input(var);
-  ad::Variable<Scalar> y = sqrt(var);
+  ad::Reverse<Scalar> y = sqrt(var);
   expect_near(y.value(), std::sqrt(x_val));
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -222,9 +222,9 @@ TYPED_TEST(ADTest, CbrtGradient) {
   Scalar x_val = Scalar(8.0);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> var(x_val);
+  ad::Reverse<Scalar> var(x_val);
   tape.register_input(var);
-  ad::Variable<Scalar> y = cbrt(var);
+  ad::Reverse<Scalar> y = cbrt(var);
   expect_near(y.value(), std::cbrt(x_val));
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -238,9 +238,9 @@ TYPED_TEST(ADTest, AbsGradient) {
   Scalar x_val = Scalar(-3.0);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> var(x_val);
+  ad::Reverse<Scalar> var(x_val);
   tape.register_input(var);
-  ad::Variable<Scalar> y = abs(var);
+  ad::Reverse<Scalar> y = abs(var);
   expect_near(y.value(), std::abs(x_val));
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -258,9 +258,9 @@ TYPED_TEST(ADTest, AbsGradientVarious) {
   auto run = [&](Scalar x_val, Scalar expected_grad) {
     auto &tape = ad::get_tape<Scalar>();
     tape.clear();
-    ad::Variable<Scalar> var(x_val);
+    ad::Reverse<Scalar> var(x_val);
     tape.register_input(var);
-    ad::Variable<Scalar> y = abs(var);
+    ad::Reverse<Scalar> y = abs(var);
     expect_near(y.value(), std::abs(x_val));
     tape.register_output(y);
     y.grad() = Scalar(1);
@@ -284,11 +284,11 @@ TYPED_TEST(ADTest, MinGradient) {
   Scalar b_val = Scalar(5.0);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> a(a_val);
-  ad::Variable<Scalar> b(b_val);
+  ad::Reverse<Scalar> a(a_val);
+  ad::Reverse<Scalar> b(b_val);
   tape.register_input(a);
   tape.register_input(b);
-  ad::Variable<Scalar> y = min(a, b);
+  ad::Reverse<Scalar> y = min(a, b);
   expect_near(y.value(), std::min(a_val, b_val));
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -306,11 +306,11 @@ TYPED_TEST(ADTest, MaxGradient) {
   Scalar b_val = Scalar(3.0);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> a(a_val);
-  ad::Variable<Scalar> b(b_val);
+  ad::Reverse<Scalar> a(a_val);
+  ad::Reverse<Scalar> b(b_val);
   tape.register_input(a);
   tape.register_input(b);
-  ad::Variable<Scalar> y = max(a, b);
+  ad::Reverse<Scalar> y = max(a, b);
   expect_near(y.value(), std::max(a_val, b_val));
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -332,15 +332,15 @@ TYPED_TEST(ADTest, ClampGradientInside) {
 
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(x_val);
-  ad::Variable<Scalar> lo(lo_val);
-  ad::Variable<Scalar> hi(hi_val);
+  ad::Reverse<Scalar> x(x_val);
+  ad::Reverse<Scalar> lo(lo_val);
+  ad::Reverse<Scalar> hi(hi_val);
   tape.register_input(x);
   tape.register_input(lo);
   tape.register_input(hi);
 
   // y = clamp(x, lo, hi) -> should be x because x is inside
-  ad::Variable<Scalar> y = clamp(x, lo, hi);
+  ad::Reverse<Scalar> y = clamp(x, lo, hi);
   expect_near(y.value(), x_val);
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -360,14 +360,14 @@ TYPED_TEST(ADTest, ClampGradientOutside) {
 
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(x_val);
-  ad::Variable<Scalar> lo(lo_val);
-  ad::Variable<Scalar> hi(hi_val);
+  ad::Reverse<Scalar> x(x_val);
+  ad::Reverse<Scalar> lo(lo_val);
+  ad::Reverse<Scalar> hi(hi_val);
   tape.register_input(x);
   tape.register_input(lo);
   tape.register_input(hi);
 
-  ad::Variable<Scalar> y = clamp(x, lo, hi);
+  ad::Reverse<Scalar> y = clamp(x, lo, hi);
   expect_near(y.value(), lo_val);
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -382,9 +382,9 @@ TYPED_TEST(ADTest, AddGradient) {
   Scalar x_val = Scalar(4.0);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(x_val);
+  ad::Reverse<Scalar> x(x_val);
   tape.register_input(x);
-  ad::Variable<Scalar> y = x + ad::Variable<Scalar>(Scalar(3.0));
+  ad::Reverse<Scalar> y = x + ad::Reverse<Scalar>(Scalar(3.0));
   expect_near(y.value(), x_val + Scalar(3));
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -396,9 +396,9 @@ TYPED_TEST(ADTest, SubGradient) {
   Scalar x_val = Scalar(5.0);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(x_val);
+  ad::Reverse<Scalar> x(x_val);
   tape.register_input(x);
-  ad::Variable<Scalar> y = x - ad::Variable<Scalar>(Scalar(2.0));
+  ad::Reverse<Scalar> y = x - ad::Reverse<Scalar>(Scalar(2.0));
   expect_near(y.value(), x_val - Scalar(2));
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -411,9 +411,9 @@ TYPED_TEST(ADTest, MulGradient) {
   Scalar c = Scalar(4.0);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(x_val);
+  ad::Reverse<Scalar> x(x_val);
   tape.register_input(x);
-  ad::Variable<Scalar> y = x * ad::Variable<Scalar>(c);
+  ad::Reverse<Scalar> y = x * ad::Reverse<Scalar>(c);
   expect_near(y.value(), x_val * c);
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -426,9 +426,9 @@ TYPED_TEST(ADTest, DivGradient) {
   Scalar c = Scalar(3.0);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(x_val);
+  ad::Reverse<Scalar> x(x_val);
   tape.register_input(x);
-  ad::Variable<Scalar> y = x / ad::Variable<Scalar>(c);
+  ad::Reverse<Scalar> y = x / ad::Reverse<Scalar>(c);
   expect_near(y.value(), x_val / c);
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -441,9 +441,9 @@ TYPED_TEST(ADTest, AddScalarRight) {
   Scalar c = Scalar(3.0);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(x_val);
+  ad::Reverse<Scalar> x(x_val);
   tape.register_input(x);
-  ad::Variable<Scalar> y = x + c;
+  ad::Reverse<Scalar> y = x + c;
   expect_near(y.value(), x_val + c);
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -456,9 +456,9 @@ TYPED_TEST(ADTest, AddScalarLeft) {
   Scalar c = Scalar(3.0);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(x_val);
+  ad::Reverse<Scalar> x(x_val);
   tape.register_input(x);
-  ad::Variable<Scalar> y = c + x;
+  ad::Reverse<Scalar> y = c + x;
   expect_near(y.value(), c + x_val);
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -471,9 +471,9 @@ TYPED_TEST(ADTest, SubScalarRight) {
   Scalar c = Scalar(2.0);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(x_val);
+  ad::Reverse<Scalar> x(x_val);
   tape.register_input(x);
-  ad::Variable<Scalar> y = x - c;
+  ad::Reverse<Scalar> y = x - c;
   expect_near(y.value(), x_val - c);
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -486,9 +486,9 @@ TYPED_TEST(ADTest, SubScalarLeft) {
   Scalar c = Scalar(2.0);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(x_val);
+  ad::Reverse<Scalar> x(x_val);
   tape.register_input(x);
-  ad::Variable<Scalar> y = c - x;
+  ad::Reverse<Scalar> y = c - x;
   expect_near(y.value(), c - x_val);
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -501,9 +501,9 @@ TYPED_TEST(ADTest, MulScalarRight) {
   Scalar c = Scalar(4.0);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(x_val);
+  ad::Reverse<Scalar> x(x_val);
   tape.register_input(x);
-  ad::Variable<Scalar> y = x * c;
+  ad::Reverse<Scalar> y = x * c;
   expect_near(y.value(), x_val * c);
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -516,9 +516,9 @@ TYPED_TEST(ADTest, MulScalarLeft) {
   Scalar c = Scalar(4.0);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(x_val);
+  ad::Reverse<Scalar> x(x_val);
   tape.register_input(x);
-  ad::Variable<Scalar> y = c * x;
+  ad::Reverse<Scalar> y = c * x;
   expect_near(y.value(), c * x_val);
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -531,9 +531,9 @@ TYPED_TEST(ADTest, DivScalarRight) {
   Scalar c = Scalar(3.0);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(x_val);
+  ad::Reverse<Scalar> x(x_val);
   tape.register_input(x);
-  ad::Variable<Scalar> y = x / c;
+  ad::Reverse<Scalar> y = x / c;
   expect_near(y.value(), x_val / c);
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -546,9 +546,9 @@ TYPED_TEST(ADTest, DivScalarLeft) {
   Scalar c = Scalar(9.0);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(x_val);
+  ad::Reverse<Scalar> x(x_val);
   tape.register_input(x);
-  ad::Variable<Scalar> y = c / x;
+  ad::Reverse<Scalar> y = c / x;
   expect_near(y.value(), c / x_val);
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -561,9 +561,9 @@ TYPED_TEST(ADTest, ChainRule) {
   Scalar x_val = Scalar(0.8);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(x_val);
+  ad::Reverse<Scalar> x(x_val);
   tape.register_input(x);
-  ad::Variable<Scalar> y = sin(x) * exp(x);
+  ad::Reverse<Scalar> y = sin(x) * exp(x);
   expect_near(y.value(), std::sin(x_val) * std::exp(x_val));
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -578,9 +578,9 @@ TYPED_TEST(ADTest, SeededSingleOutput) {
   Scalar seed = Scalar(2.5);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(x_val);
+  ad::Reverse<Scalar> x(x_val);
   tape.register_input(x);
-  ad::Variable<Scalar> y = x * x;
+  ad::Reverse<Scalar> y = x * x;
   expect_near(y.value(), x_val * x_val);
   y.grad() = seed;
   tape.compute_adjoints();
@@ -599,16 +599,16 @@ TYPED_TEST(ADTest, MultiOutputGradient) {
 
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> a(a_val);
-  ad::Variable<Scalar> b(b_val);
+  ad::Reverse<Scalar> a(a_val);
+  ad::Reverse<Scalar> b(b_val);
   tape.register_input(a);
   tape.register_input(b);
 
   // o1 = a * b
-  ad::Variable<Scalar> o1 = a * b;
+  ad::Reverse<Scalar> o1 = a * b;
   expect_near(o1.value(), a_val * b_val);
   // o2 = a + b
-  ad::Variable<Scalar> o2 = a + b;
+  ad::Reverse<Scalar> o2 = a + b;
   expect_near(o2.value(), a_val + b_val);
 
   // Set seeds on the output variables
@@ -636,11 +636,11 @@ TYPED_TEST(ADTest, MultipleInputs) {
   tape.clear();
   Scalar x_val = Scalar(2.0);
   Scalar y_val = Scalar(3.0);
-  ad::Variable<Scalar> x(x_val);
-  ad::Variable<Scalar> y(y_val);
+  ad::Reverse<Scalar> x(x_val);
+  ad::Reverse<Scalar> y(y_val);
   tape.register_input(x);
   tape.register_input(y);
-  ad::Variable<Scalar> f = x * y + sin(y);
+  ad::Reverse<Scalar> f = x * y + sin(y);
   expect_near(f.value(), x_val * y_val + std::sin(y_val));
   f.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -658,9 +658,9 @@ TYPED_TEST(ADTest, ZeroSeed) {
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
   Scalar x_val = Scalar(5.0);
-  ad::Variable<Scalar> x(x_val);
+  ad::Reverse<Scalar> x(x_val);
   tape.register_input(x);
-  ad::Variable<Scalar> y = x * x;
+  ad::Reverse<Scalar> y = x * x;
   expect_near(y.value(), x_val * x_val);
   y.grad() = Scalar(0);
   tape.compute_adjoints();
@@ -673,9 +673,9 @@ TYPED_TEST(ADTest, PowConstantExponent) {
   Scalar expected = Scalar(3) * std::pow(Scalar(2.0), Scalar(2.0));
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> var(x_val);
+  ad::Reverse<Scalar> var(x_val);
   tape.register_input(var);
-  ad::Variable<Scalar> y = pow(var, Scalar(3.0));
+  ad::Reverse<Scalar> y = pow(var, Scalar(3.0));
   expect_near(y.value(), std::pow(x_val, Scalar(3.0)));
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -690,7 +690,7 @@ TYPED_TEST(ADTest, PowVariableExponent) {
   expect_near(std::pow(x_val, e_val), std::pow(x_val, e_val));
   auto grads = binary_gradient<Scalar>(
       x_val, e_val,
-      [](const ad::Variable<Scalar> &xv, const ad::Variable<Scalar> &ev) {
+      [](const ad::Reverse<Scalar> &xv, const ad::Reverse<Scalar> &ev) {
         return pow(xv, ev);
       });
   Scalar expected_dx = e_val * std::pow(x_val, e_val - Scalar(1));
@@ -703,8 +703,8 @@ TYPED_TEST(ADTest, ComparisonOperators) {
   using Scalar = typename TestFixture::Scalar;
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> a(Scalar(2.0));
-  ad::Variable<Scalar> b(Scalar(3.0));
+  ad::Reverse<Scalar> a(Scalar(2.0));
+  ad::Reverse<Scalar> b(Scalar(3.0));
   tape.register_input(a);
   tape.register_input(b);
 
@@ -721,7 +721,7 @@ TYPED_TEST(ADTest, MixedTypeComparisonOperators) {
   using Scalar = typename TestFixture::Scalar;
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> a(Scalar(2.0));
+  ad::Reverse<Scalar> a(Scalar(2.0));
   Scalar b(Scalar(3.0));
   tape.register_input(a);
 
@@ -746,7 +746,7 @@ TYPED_TEST(ADTest, MixedTypeComparisonOperatorsImplicitConversion) {
   using Scalar = typename TestFixture::Scalar;
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> a(Scalar(2.0));
+  ad::Reverse<Scalar> a(Scalar(2.0));
   int b = 3;
   tape.register_input(a);
 
@@ -773,10 +773,10 @@ TYPED_TEST(ADTest, UnaryMinus) {
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
   Scalar x_val = Scalar(4.0);
-  ad::Variable<Scalar> x(x_val);
+  ad::Reverse<Scalar> x(x_val);
   tape.register_input(x);
 
-  ad::Variable<Scalar> y = -x;
+  ad::Reverse<Scalar> y = -x;
   EXPECT_EQ(y.value(), -x_val);
 
   y.grad() = Scalar(1);
@@ -790,9 +790,9 @@ TYPED_TEST(ADTest, AtanGradient) {
   Scalar x_val = Scalar(0.7);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(x_val);
+  ad::Reverse<Scalar> x(x_val);
   tape.register_input(x);
-  ad::Variable<Scalar> y = atan(x);
+  ad::Reverse<Scalar> y = atan(x);
   EXPECT_NEAR(y.value(), std::atan(x_val), 1e-12);
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -807,9 +807,9 @@ TYPED_TEST(ADTest, IntegerLiteralArithmetic) {
   // Right-hand side integer literal
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x = Scalar(2.0);
+  ad::Reverse<Scalar> x = Scalar(2.0);
   tape.register_input(x);
-  ad::Variable<Scalar> y = x - 1;
+  ad::Reverse<Scalar> y = x - 1;
   EXPECT_NEAR(y.value(), Scalar(1.0), 1e-12);
   y.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -817,9 +817,9 @@ TYPED_TEST(ADTest, IntegerLiteralArithmetic) {
 
   // Left-hand side integer literal
   tape.clear();
-  ad::Variable<Scalar> x2 = Scalar(2.0);
+  ad::Reverse<Scalar> x2 = Scalar(2.0);
   tape.register_input(x2);
-  ad::Variable<Scalar> z = 1 - x2;
+  ad::Reverse<Scalar> z = 1 - x2;
   EXPECT_NEAR(z.value(), Scalar(-1.0), 1e-12);
   z.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -832,11 +832,11 @@ TYPED_TEST(ADTest, PowIntegerExponent) {
   Scalar x_val = Scalar(2.0);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(x_val);
+  ad::Reverse<Scalar> x(x_val);
   tape.register_input(x);
 
   // y = x^20 (20 is an int literal)
-  ad::Variable<Scalar> y = pow(x, 20);
+  ad::Reverse<Scalar> y = pow(x, 20);
   EXPECT_NEAR(y.value(), std::pow(x_val, Scalar(20)), 1e-12);
 
   y.grad() = Scalar(1);
@@ -853,11 +853,11 @@ TYPED_TEST(ADTest, PowIntegerBase) {
   Scalar x_val = Scalar(3.0);
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(x_val);
+  ad::Reverse<Scalar> x(x_val);
   tape.register_input(x);
 
   // y = 5^x (5 is an int literal)
-  ad::Variable<Scalar> y = pow(5, x);
+  ad::Reverse<Scalar> y = pow(5, x);
   EXPECT_NEAR(y.value(), std::pow(Scalar(5), x_val), 1e-12);
 
   y.grad() = Scalar(1);

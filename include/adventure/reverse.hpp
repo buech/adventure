@@ -20,7 +20,7 @@ namespace adventure {
 
 /// Represents a scalar variable participating in reverse-mode AD.
 /**
- * Each Variable holds an index into the thread-local tape. Variables are not
+ * Each variable holds an index into the thread-local tape. Variables are not
  * automatically added to the tape; they must be explicitly registered as inputs
  * using #adventure::Tape::register_input(). Output variables can be registered
  * with #adventure::Tape::register_output(), after which their adjoint
@@ -30,15 +30,15 @@ namespace adventure {
  * @tparam T Scalar type (default: double).
  */
 template <typename T = double>
-class Variable : public ExprBase<Variable<T>, T> {
+class Reverse : public ExprBase<Reverse<T>, T> {
  public:
   /// The type used to store variables within child expressions.
-  using expression_storage_t = detail::expression_storage_t<Variable<T>>;
+  using expression_storage_t = detail::expression_storage_t<Reverse<T>>;
   /// An invalid index, used by inactive variables.
   static constexpr tape_index_t invalid_idx = Tape<T>::invalid_idx;
 
   /// Default constructor (uninitialized, variable not tracked).
-  constexpr ADVENTURE_STRONG_INLINE Variable()
+  constexpr ADVENTURE_STRONG_INLINE Reverse()
       : idx_(invalid_idx), primal_(T(0)), tape_ptr_(nullptr) {}
 
   /// Construct a variable with a given value.
@@ -48,29 +48,29 @@ class Variable : public ExprBase<Variable<T>, T> {
    *
    * @param v Primal value of the variable.
    */
-  constexpr ADVENTURE_STRONG_INLINE Variable(T v)
+  constexpr ADVENTURE_STRONG_INLINE Reverse(T v)
       : idx_(invalid_idx), primal_(v), tape_ptr_(nullptr) {}
 
   /// Copy constructor. Shallow copy of the tape index and primal value.
   /**
-   * This is used by expression-template returns so that the resulting Variable
+   * This is used by expression-template returns so that the resulting variable
    * refers to the same tape node.
    */
-  constexpr ADVENTURE_STRONG_INLINE Variable(const Variable &other) = default;
+  constexpr ADVENTURE_STRONG_INLINE Reverse(const Reverse &other) = default;
 
   /// Move constructor.
   /**
    * Transfers ownership of the tape index and primal value, leaving the source
    * in an invalid state.
    */
-  constexpr ADVENTURE_STRONG_INLINE Variable(Variable &&other)
+  constexpr ADVENTURE_STRONG_INLINE Reverse(Reverse &&other)
       : idx_(other.idx_), primal_(other.primal_), tape_ptr_(other.tape_ptr_) {
     other.idx_ = invalid_idx;
     other.primal_ = T(0);
     other.tape_ptr_ = nullptr;
   }
 
-  constexpr ~Variable() = default;
+  constexpr ~Reverse() = default;
 
  private:
   /// Implementation of value access for variables; const version
@@ -98,7 +98,7 @@ class Variable : public ExprBase<Variable<T>, T> {
   }
 
   /// Friend declaration, so the CRTP base class has access to implementations.
-  friend ExprBase<Variable, T>;
+  friend ExprBase<Reverse, T>;
 
  public:
   /// Get a pointer to the tape that this variable is regsitered on.
@@ -143,7 +143,7 @@ class Variable : public ExprBase<Variable<T>, T> {
    * No new tape node will be allocated, the copy will point to the same tape
    * node as the parent.
    */
-  ADVENTURE_STRONG_INLINE Variable &operator=(const Variable &other) {
+  ADVENTURE_STRONG_INLINE Reverse &operator=(const Reverse &other) {
     if (this != &other) {
       idx_ = other.idx_;
       primal_ = other.primal_;
@@ -157,7 +157,7 @@ class Variable : public ExprBase<Variable<T>, T> {
    * Transfers ownership of the tape index to the target and leaves the source
    * in a null (invalid) state.
    */
-  ADVENTURE_STRONG_INLINE Variable &operator=(Variable &&other) {
+  ADVENTURE_STRONG_INLINE Reverse &operator=(Reverse &&other) {
     if (this != &other) {
       idx_ = other.idx_;
       primal_ = other.primal_;
@@ -174,73 +174,73 @@ class Variable : public ExprBase<Variable<T>, T> {
    * The variable becomes inactive (no tape holds the given value).
    * @param rhs The passive value to construct this variable from.
    */
-  ADVENTURE_STRONG_INLINE Variable &operator=(T rhs) {
+  ADVENTURE_STRONG_INLINE Reverse &operator=(T rhs) {
     primal_ = rhs;
     idx_ = invalid_idx;
     tape_ptr_ = nullptr;
     return *this;
   }
 
-  ADVENTURE_STRONG_INLINE Variable &operator+=(T rhs) {
+  ADVENTURE_STRONG_INLINE Reverse &operator+=(T rhs) {
     *this = *this + rhs;
     return *this;
   }
 
-  ADVENTURE_STRONG_INLINE Variable &operator-=(T rhs) {
+  ADVENTURE_STRONG_INLINE Reverse &operator-=(T rhs) {
     *this = *this - rhs;
     return *this;
   }
 
-  ADVENTURE_STRONG_INLINE Variable &operator*=(T rhs) {
+  ADVENTURE_STRONG_INLINE Reverse &operator*=(T rhs) {
     *this = *this * rhs;
     return *this;
   }
 
-  ADVENTURE_STRONG_INLINE Variable &operator/=(T rhs) {
+  ADVENTURE_STRONG_INLINE Reverse &operator/=(T rhs) {
     *this = *this / rhs;
     return *this;
   }
 
   template <class Expr>
-  ADVENTURE_STRONG_INLINE Variable &operator+=(const ExprBase<Expr, T> &rhs) {
+  ADVENTURE_STRONG_INLINE Reverse &operator+=(const ExprBase<Expr, T> &rhs) {
     *this = *this + rhs;
     return *this;
   }
 
   template <class Expr>
-  ADVENTURE_STRONG_INLINE Variable &operator-=(const ExprBase<Expr, T> &rhs) {
+  ADVENTURE_STRONG_INLINE Reverse &operator-=(const ExprBase<Expr, T> &rhs) {
     *this = *this - rhs;
     return *this;
   }
 
   template <class Expr>
-  ADVENTURE_STRONG_INLINE Variable &operator*=(const ExprBase<Expr, T> &rhs) {
+  ADVENTURE_STRONG_INLINE Reverse &operator*=(const ExprBase<Expr, T> &rhs) {
     *this = *this * rhs;
     return *this;
   }
 
   template <class Expr>
-  ADVENTURE_STRONG_INLINE Variable &operator/=(const ExprBase<Expr, T> &rhs) {
+  ADVENTURE_STRONG_INLINE Reverse &operator/=(const ExprBase<Expr, T> &rhs) {
     *this = *this / rhs;
     return *this;
   }
 
  private:
-  /// Index of this Variable on the tape. #invalid_idx if it is inactive.
+  /// Index of this variable on the tape. #invalid_idx if it is inactive.
   tape_index_t idx_;
-  /// Primal value of this Variable.
+  /// Primal value of this variable.
   T primal_;
   /// Pointer to the tape that this variable was registered on.
   Tape<T> *tape_ptr_;
 
-  /// Construct a Variable from an existing tape index, primal and tape pointer.
+  /// Construct a variable from an existing tape index, primal and tape pointer.
   /**
    * @param index The tape index that this variable will be stored at.
    * @param primal The primal value of the constructed variable.
    * @param tape_ptr A pointer to a tape instance that this variable will be
    *  attached to.
    */
-  explicit Variable(tape_index_t index, T primal, Tape<T> *tape_ptr)
+  explicit Reverse(tape_index_t index, T primal, Tape<T> *tape_ptr)
       : idx_(index), primal_(primal), tape_ptr_(tape_ptr) {}
 
   // Grant tape access to private members for registration.
@@ -297,12 +297,12 @@ class Variable : public ExprBase<Variable<T>, T> {
     return a ? a : (b ? b : c);
   }
 
-  /// Get the tape pointer of an #adventure::Variable.
-  static constexpr Tape<T> *get_tape_ptr(const Variable<T> &v) {
+  /// Get the tape pointer of an #adventure::Reverse.
+  static constexpr Tape<T> *get_tape_ptr(const Reverse<T> &v) {
     return v.get_tape_ptr();
   }
 
-  /// Materialise/evaluate an expression into an #adventure::Variable.
+  /// Materialise/evaluate an expression into an #adventure::Reverse.
   /**
    * This will evaluate the expression to yield its primal value and
    * recursively, depth-first, write the edges corresponding to its partial
@@ -313,40 +313,40 @@ class Variable : public ExprBase<Variable<T>, T> {
    * @param e The expression to evaluate
    */
   template <class Expr>
-  static ADVENTURE_STRONG_INLINE Variable<T> materialise(const Expr &e) {
+  static ADVENTURE_STRONG_INLINE Reverse<T> materialise(const Expr &e) {
     const T primal = e.value();
 
     // pure constant -> no tape node
     if constexpr (parent_count<Expr>::value == 0) {
-      return Variable<T>(primal);
+      return Reverse<T>(primal);
     }
 
     auto *tape_ptr = get_tape_ptr(e);
-    if (!tape_ptr) return Variable<T>(primal);
+    if (!tape_ptr) return Reverse<T>(primal);
 
     const tape_index_t idx = tape_ptr->process_expression(e);
-    if (idx == invalid_idx) return Variable<T>(primal);
+    if (idx == invalid_idx) return Reverse<T>(primal);
 
-    return Variable<T>(idx, primal, tape_ptr);
+    return Reverse<T>(idx, primal, tape_ptr);
   }
 
  public:
   /// Construct a variable from an expression; will evaluate the expression.
   template <class Expr, class = std::enable_if_t<
                             std::is_base_of_v<ExprBase<Expr, T>, Expr>>>
-  ADVENTURE_STRONG_INLINE Variable(const Expr &e) : Variable(materialise(e)) {}
+  ADVENTURE_STRONG_INLINE Reverse(const Expr &e) : Reverse(materialise(e)) {}
 
   /// Assign a variable from an expression; will evaluate the expression.
   template <class Expr, class = std::enable_if_t<
                             std::is_base_of_v<ExprBase<Expr, T>, Expr>>>
-  ADVENTURE_STRONG_INLINE Variable &operator=(const Expr &e) {
+  ADVENTURE_STRONG_INLINE Reverse &operator=(const Expr &e) {
     *this = materialise(e);
     return *this;
   }
 };
 
-/// Variable is a leaf node with a single parent (itself) when active.
+/// Reverse is a leaf node with a single parent (itself) when active.
 template <class T>
-struct parent_count<Variable<T>> : std::integral_constant<std::size_t, 1> {};
+struct parent_count<Reverse<T>> : std::integral_constant<std::size_t, 1> {};
 
 }  // namespace adventure

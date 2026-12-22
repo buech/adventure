@@ -26,14 +26,14 @@ TYPED_TEST_SUITE(ValueAccessTest, ScalarTypes);
 
 TYPED_TEST(ValueAccessTest, ConstValueAccess) {
   using Scalar = typename TestFixture::Scalar;
-  const ad::Variable<Scalar> v(Scalar(3.14));
+  const ad::Reverse<Scalar> v(Scalar(3.14));
 
   EXPECT_EQ(v.value(), Scalar(3.14));
 }
 
 TYPED_TEST(ValueAccessTest, NonConstValueAccessAndMutation) {
   using Scalar = typename TestFixture::Scalar;
-  ad::Variable<Scalar> v(Scalar(1.0));
+  ad::Reverse<Scalar> v(Scalar(1.0));
 
   EXPECT_EQ(v.value(), Scalar(1.0));
 
@@ -44,10 +44,10 @@ TYPED_TEST(ValueAccessTest, NonConstValueAccessAndMutation) {
 
 TYPED_TEST(ValueAccessTest, ExprBaseValueAccess) {
   using Scalar = typename TestFixture::Scalar;
-  ad::Variable<Scalar> v(Scalar(5.0));
-  const ad::ExprBase<ad::Variable<Scalar>, Scalar> &e = v;
+  ad::Reverse<Scalar> v(Scalar(5.0));
+  const ad::ExprBase<ad::Reverse<Scalar>, Scalar> &e = v;
 
-  // This calls ExprBase::value() which calls Variable::value_impl()
+  // This calls ExprBase::value() which calls Reverse::value_impl()
   EXPECT_EQ(e.value(), Scalar(5.0));
 }
 
@@ -57,7 +57,7 @@ TYPED_TEST(ValueAccessTest, MutationDoesNotAffectTapeActivity) {
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
 
-  ad::Variable<Scalar> v(Scalar(1.0));
+  ad::Reverse<Scalar> v(Scalar(1.0));
   EXPECT_FALSE(v.is_active());
 
   v.value() = Scalar(2.0);
@@ -74,13 +74,13 @@ TYPED_TEST(ValueAccessTest, MutationDoesNotAffectTapeActivity) {
 
 TYPED_TEST(ValueAccessTest, ValueReturnType) {
   using Scalar = typename TestFixture::Scalar;
-  ad::Variable<Scalar> v(Scalar(1.0));
-  ad::Variable<Scalar> w(Scalar(2.0));
+  ad::Reverse<Scalar> v(Scalar(1.0));
+  ad::Reverse<Scalar> w(Scalar(2.0));
   auto expr = v + w;
 
-  // Variable::value() should return a reference (lvalue)
+  // Reverse::value() should return a reference (lvalue)
   static_assert(std::is_lvalue_reference_v<decltype(v.value())>,
-                "Variable::value() must return an lvalue reference");
+                "Reverse::value() must return an lvalue reference");
 
   // BinExpr::value() should return by value (prvalue)
   static_assert(!std::is_lvalue_reference_v<decltype(expr.value())>,

@@ -32,12 +32,12 @@ TYPED_TEST(AssignmentTest, CopyActiveVariable) {
   // Build a tape with a single input variable `x`.
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(Scalar(3.0));
+  ad::Reverse<Scalar> x(Scalar(3.0));
   tape.register_input(x);  // x is now a leaf node
 
   // Copy-assign to a second variable `y`.
-  ad::Variable<Scalar> y;  // default-constructed (invalid)
-  y = x;                   // copy assignment
+  ad::Reverse<Scalar> y;  // default-constructed (invalid)
+  y = x;                  // copy assignment
 
   EXPECT_EQ(x.tape_index(), y.tape_index())
       << "Copy should not allocate a new node";
@@ -52,7 +52,7 @@ TYPED_TEST(AssignmentTest, CopyActiveVariable) {
   EXPECT_EQ(x.value(), y.value());
 
   // Use only `y` in a downstream computation: f(y) = y * y
-  ad::Variable<Scalar> f = y * y;
+  ad::Reverse<Scalar> f = y * y;
   tape.register_output(f);
   f.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -70,15 +70,15 @@ TYPED_TEST(AssignmentTest, MoveActiveVariableTransfersNode) {
 
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> a(Scalar(5.0));
+  ad::Reverse<Scalar> a(Scalar(5.0));
   tape.register_input(a);  // a is a leaf node
 
   // Move-assign into `b`.
-  ad::Variable<Scalar> b = std::move(a);
+  ad::Reverse<Scalar> b = std::move(a);
 
   // After the move, `b` must hold a valid index and `a` must be invalid.
-  EXPECT_NE(b.tape_index(), ad::Variable<Scalar>::invalid_idx);
-  EXPECT_EQ(a.tape_index(), ad::Variable<Scalar>::invalid_idx)
+  EXPECT_NE(b.tape_index(), ad::Reverse<Scalar>::invalid_idx);
+  EXPECT_EQ(a.tape_index(), ad::Reverse<Scalar>::invalid_idx)
       << "Source variable should be left in a null state";
 
   EXPECT_EQ(a.get_tape_ptr(), nullptr);
@@ -86,7 +86,7 @@ TYPED_TEST(AssignmentTest, MoveActiveVariableTransfersNode) {
   EXPECT_EQ(b.get_tape_ptr(), &tape);
 
   // Use `b` in a simple expression to make sure the node is still usable.
-  ad::Variable<Scalar> g = b + Scalar(2);
+  ad::Reverse<Scalar> g = b + Scalar(2);
   tape.register_output(g);
   g.grad() = Scalar(1);
   tape.compute_adjoints();
@@ -100,7 +100,7 @@ TYPED_TEST(AssignmentTest, SelfAssignmentLeavesNodeUnchanged) {
 
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> v(Scalar(7.0));
+  ad::Reverse<Scalar> v(Scalar(7.0));
   tape.register_input(v);
 
   std::size_t old_idx = v.tape_index();
@@ -115,11 +115,11 @@ TYPED_TEST(AssignmentTest, CompoundAddAssign) {
 
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(Scalar(2.0));
+  ad::Reverse<Scalar> x(Scalar(2.0));
   tape.register_input(x);
 
   // y = x; then y += 3
-  ad::Variable<Scalar> y = x;
+  ad::Reverse<Scalar> y = x;
   y += Scalar(3.0);
   EXPECT_EQ(y.value(), Scalar(5.0));
 
@@ -134,11 +134,11 @@ TYPED_TEST(AssignmentTest, CompoundMulAssign) {
 
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(Scalar(4.0));
+  ad::Reverse<Scalar> x(Scalar(4.0));
   tape.register_input(x);
 
   // y = x; then y *= 2
-  ad::Variable<Scalar> y = x;
+  ad::Reverse<Scalar> y = x;
   y *= Scalar(2.0);
   EXPECT_EQ(y.value(), Scalar(8.0));
 
@@ -154,11 +154,11 @@ TYPED_TEST(AssignmentTest, CompoundAddAssignExpr) {
 
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(Scalar(2.0));
+  ad::Reverse<Scalar> x(Scalar(2.0));
   tape.register_input(x);
 
   // y = x; then y += x * x  (y = x + x^2)
-  ad::Variable<Scalar> y = x;
+  ad::Reverse<Scalar> y = x;
   y += x * x;
   // Expected value: x + x^2 = 2 + 4 = 6
   EXPECT_EQ(y.value(), Scalar(6));
@@ -175,11 +175,11 @@ TYPED_TEST(AssignmentTest, CompoundMulAssignExpr) {
 
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(Scalar(2.0));
+  ad::Reverse<Scalar> x(Scalar(2.0));
   tape.register_input(x);
 
   // y = x; then y *= x + x  (y = x * (2x) = 2x^2)
-  ad::Variable<Scalar> y = x;
+  ad::Reverse<Scalar> y = x;
   y *= x + x;
   // Expected value: 2 * 2^2 = 8
   EXPECT_EQ(y.value(), Scalar(8));
@@ -196,20 +196,20 @@ TYPED_TEST(AssignmentTest, AssignFromPassive) {
 
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  ad::Variable<Scalar> x(Scalar(3.0));
+  ad::Reverse<Scalar> x(Scalar(3.0));
   tape.register_input(x);
 
   // Assign a passive scalar value.
   x = Scalar(5.0);
 
   // After assignment, x should become inactive and hold the new value.
-  EXPECT_EQ(x.tape_index(), ad::Variable<Scalar>::invalid_idx);
+  EXPECT_EQ(x.tape_index(), ad::Reverse<Scalar>::invalid_idx);
   EXPECT_EQ(x.value(), Scalar(5.0));
 
   // Reactivate by registering input again.
   tape.register_input(x);
   // Compute a simple expression to test tape.
-  ad::Variable<Scalar> y = x * x;
+  ad::Reverse<Scalar> y = x * x;
   tape.register_output(y);
   y.grad() = Scalar(1);
   tape.compute_adjoints();

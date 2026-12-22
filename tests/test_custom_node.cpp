@@ -19,15 +19,15 @@ TEST(CustomNode, MetadataVerification) {
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
 
-  ad::Variable<Scalar> x(Scalar(1.0));
-  ad::Variable<Scalar> y(Scalar(2.0));
-  ad::Variable<Scalar> z(Scalar(3.0));
+  ad::Reverse<Scalar> x(Scalar(1.0));
+  ad::Reverse<Scalar> y(Scalar(2.0));
+  ad::Reverse<Scalar> z(Scalar(3.0));
   tape.register_input(x);
   tape.register_input(y);
   tape.register_input(z);
 
   // Expression with three distinct parents: x*y + sin(z)
-  ad::Variable<Scalar> f = x * y + sin(z);
+  ad::Reverse<Scalar> f = x * y + sin(z);
   // Capture the index of the expression node before registering as output.
   std::size_t expr_idx = f.tape_index();
   tape.register_output(f);

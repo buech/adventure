@@ -14,7 +14,7 @@ automatic differentiation using Jacobi tapes and expression templates.
 - C++20
 
 ## Quick Start
-Include `adventure/reverse.hpp` and use the `adventure::Variable` API:
+Include `adventure/reverse.hpp` and use the `adventure::Reverse` API:
 
 ```cpp
 #include <iostream>
@@ -25,10 +25,10 @@ namespace ad = adventure;
 
 int main() {
   auto &tape = ad::get_tape<double>();
-  ad::Variable<double> x(2.0);
+  ad::Reverse<double> x(2.0);
 
   tape.register_input(x);
-  ad::Variable<double> y = x * x;
+  ad::Reverse<double> y = x * x;
   tape.register_output(y);
 
   y.grad() = 1.0;          // seed output

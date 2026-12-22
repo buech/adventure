@@ -16,9 +16,9 @@ void f(const Var &x, Var &y) {
 
 TEST(MultiTape, SimpleGradient) {
   ad::Tape<double> tape;
-  ad::Variable<double> x(2.0);
+  ad::Reverse<double> x(2.0);
   ad::tape_index_t idx_x = tape.register_input(x);
-  ad::Variable<double> y;
+  ad::Reverse<double> y;
   f(x, y);
   ad::tape_index_t idx_y = tape.register_output(y);
   tape.adj_at(idx_y) = 1.0;
@@ -36,9 +36,9 @@ TEST(MultiTape, MultipleTapes) {
 
   for (std::size_t i = 0; i < N; ++i) {
     auto &tape = tapes[i];
-    ad::Variable<double> x(inputs[i]);
+    ad::Reverse<double> x(inputs[i]);
     idx_x[i] = tape.register_input(x);
-    ad::Variable<double> y;
+    ad::Reverse<double> y;
     f(x, y);
     idx_y[i] = tape.register_output(y);
     tapes[i].adj_at(idx_y[i]) = seeds[i];
@@ -62,9 +62,9 @@ TEST(MultiTape, ResetAndReevaluate) {
   // Record each tape with initial seed
   for (std::size_t i = 0; i < N; ++i) {
     auto &tape = tapes[i];
-    ad::Variable<double> x(inputs[i]);
+    ad::Reverse<double> x(inputs[i]);
     idx_x[i] = tape.register_input(x);
-    ad::Variable<double> y;
+    ad::Reverse<double> y;
     f(x, y);
     idx_y[i] = tape.register_output(y);
     tape.adj_at(idx_y[i]) = seeds1[i];
