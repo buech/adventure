@@ -29,7 +29,7 @@ static void BM_Gradient(benchmark::State &state) {
     benchmark::DoNotOptimize(x.grad());
   }
   state.counters["tape_nodes"] =
-      static_cast<double>(ad::get_tape<Scalar>().size());
+      static_cast<double>(ad::get_tape<Scalar>().get_num_nodes());
 }
 
 // Register benchmarks for the required scalar types.

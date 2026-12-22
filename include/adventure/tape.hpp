@@ -51,7 +51,9 @@ class Tape {
   void operator=(const Tape &) = delete;
 
   /// Get the current number of nodes.
-  std::size_t size() const { return arities_.size(); }
+  std::size_t get_num_nodes() const { return arities_.size(); }
+  /// Get the current number of edges.
+  std::size_t get_num_edges() const { return edges_.size(); }
 
   /// Maximum representable index value.
   static constexpr tape_index_t max_index =

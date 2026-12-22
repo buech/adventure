@@ -59,11 +59,11 @@ TYPED_TEST(VariableCtorTest, CopyCtorInactive) {
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
   ad::Variable<Scalar> a;
-  std::size_t tape_size_before = tape.size();
+  std::size_t tape_size_before = tape.get_num_nodes();
 
   ad::Variable<Scalar> b(a);
   EXPECT_EQ(b.tape_index(), ad::Variable<Scalar>::invalid_idx);
-  EXPECT_EQ(tape.size(), tape_size_before);
+  EXPECT_EQ(tape.get_num_nodes(), tape_size_before);
 }
 
 TYPED_TEST(VariableCtorTest, CopyCtorLeaf) {
@@ -74,7 +74,7 @@ TYPED_TEST(VariableCtorTest, CopyCtorLeaf) {
   ad::Variable<Scalar> x(Scalar(1.0));
   tape.register_input(x);  // x becomes a leaf (idx = 0)
 
-  std::size_t tape_size_before = tape.size();
+  std::size_t tape_size_before = tape.get_num_nodes();
 
   ad::Variable<Scalar> y(x);  // copy ctor
   EXPECT_EQ(y.tape_index(), x.tape_index())
@@ -87,7 +87,7 @@ TYPED_TEST(VariableCtorTest, CopyCtorLeaf) {
   EXPECT_EQ(x.get_tape_ptr(), &tape);
   EXPECT_EQ(y.get_tape_ptr(), &tape);
 
-  EXPECT_EQ(tape.size(), tape_size_before);
+  EXPECT_EQ(tape.get_num_nodes(), tape_size_before);
 }
 
 // Copy-construction of a temporary returned from a function/operator.
@@ -102,14 +102,14 @@ TYPED_TEST(VariableCtorTest, CopyCtorFromReturnedTemporary) {
   tape.register_input(x);
 
   // Record tape size before creating the temporary.
-  std::size_t size_before = tape.size();
+  std::size_t size_before = tape.get_num_nodes();
 
   // The function creates a temporary (x*x) and returns it.
   ad::Variable<Scalar> y = detail::make_quadventureatic(x);
 
   // The temporary created inside make_quadventureatic should add exactly ONE
   // new node.
-  EXPECT_EQ(tape.size(), size_before + 1);
+  EXPECT_EQ(tape.get_num_nodes(), size_before + 1);
   // y must refer to that node.
   EXPECT_NE(y.tape_index(), ad::Variable<Scalar>::invalid_idx);
 }
@@ -178,11 +178,11 @@ TYPED_TEST(VariableCtorTest, CopyCtorConstant) {
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
   ad::Variable<Scalar> c = detail::make_constant<Scalar>(Scalar(7.0));
-  std::size_t tape_size_before = tape.size();
+  std::size_t tape_size_before = tape.get_num_nodes();
 
   ad::Variable<Scalar> d(c);
   EXPECT_EQ(d.tape_index(), ad::Variable<Scalar>::invalid_idx);
-  EXPECT_EQ(tape.size(), tape_size_before);
+  EXPECT_EQ(tape.get_num_nodes(), tape_size_before);
 }
 
 TYPED_TEST(VariableCtorTest, SelfCopyCtorNoEffect) {
@@ -193,11 +193,11 @@ TYPED_TEST(VariableCtorTest, SelfCopyCtorNoEffect) {
   ad::Variable<Scalar> v(Scalar(1.0));
   tape.register_input(v);
   std::size_t idx_before = v.tape_index();
-  std::size_t tape_before = tape.size();
+  std::size_t tape_before = tape.get_num_nodes();
 
   ad::Variable<Scalar> w(v);
   EXPECT_EQ(w.tape_index(), idx_before);
-  EXPECT_EQ(tape.size(), tape_before);
+  EXPECT_EQ(tape.get_num_nodes(), tape_before);
 }
 
 TYPED_TEST(VariableCtorTest, CopyCtorNonLeaf) {
@@ -210,12 +210,12 @@ TYPED_TEST(VariableCtorTest, CopyCtorNonLeaf) {
 
   // Build a non-leaf node.
   ad::Variable<Scalar> y = x + Scalar(3.0);
-  std::size_t tape_size_before = tape.size();
+  std::size_t tape_size_before = tape.get_num_nodes();
 
   // Copy-construct y.
   ad::Variable<Scalar> z(y);
   EXPECT_EQ(z.tape_index(), y.tape_index());
-  EXPECT_EQ(tape.size(), tape_size_before);
+  EXPECT_EQ(tape.get_num_nodes(), tape_size_before);
 }
 
 TYPED_TEST(VariableCtorTest, MoveCtorNonLeaf) {
@@ -242,13 +242,13 @@ TYPED_TEST(VariableCtorTest, CopyCtorDoesNotGrowTape) {
   ad::Variable<Scalar> x(Scalar(1.0));
   tape.register_input(x);
 
-  std::size_t size_before = tape.size();
+  std::size_t size_before = tape.get_num_nodes();
 
   ad::Variable<Scalar> a(x);
   ad::Variable<Scalar> b(a);
   [[maybe_unused]] ad::Variable<Scalar> c(b);
 
-  EXPECT_EQ(tape.size(), size_before);
+  EXPECT_EQ(tape.get_num_nodes(), size_before);
 }
 
 TYPED_TEST(VariableCtorTest, MoveCtorDoesNotGrowTape) {
@@ -259,10 +259,10 @@ TYPED_TEST(VariableCtorTest, MoveCtorDoesNotGrowTape) {
   ad::Variable<Scalar> x(Scalar(1.0));
   tape.register_input(x);
 
-  std::size_t size_before = tape.size();
+  std::size_t size_before = tape.get_num_nodes();
 
   ad::Variable<Scalar> a(std::move(x));
-  EXPECT_EQ(tape.size(), size_before);
+  EXPECT_EQ(tape.get_num_nodes(), size_before);
 }
 
 }  // namespace

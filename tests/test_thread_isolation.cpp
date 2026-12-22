@@ -29,7 +29,7 @@ void thread_body(Scalar input, Scalar /*expected_grad*/) {
   EXPECT_NEAR(x.grad(), Scalar(2) * input, 1e-9);
   // After clear, the tape should contain exactly three nodes (1 leaf + 2 unary
   // nodes)
-  EXPECT_EQ(tape.size(), 3u);
+  EXPECT_EQ(tape.get_num_nodes(), 3u);
 }
 
 TEST(ThreadIsolation, IndependentTapes) {

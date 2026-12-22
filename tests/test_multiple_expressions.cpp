@@ -44,5 +44,5 @@ TEST(MultipleExpressions, VariableReuse) {
   // 5. Verify tape size.
   // Expected nodes: (1) leaf (x), (2) y = x*x, (3) z = y+x, (4) unary after
   // register_output(z)
-  EXPECT_EQ(tape.size(), 4u);
+  EXPECT_EQ(tape.get_num_nodes(), 4u);
 }

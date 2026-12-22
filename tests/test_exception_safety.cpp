@@ -18,7 +18,7 @@ TEST(ExceptionSafety, TapeUnchangedAfterException) {
   using Scalar = double;
   auto &tape = ad::get_tape<Scalar>();
   tape.clear();
-  std::size_t size_before = tape.size();
+  std::size_t size_before = tape.get_num_nodes();
 
   try {
     // Build a variable, then deliberately throw before any tape operation.
@@ -30,5 +30,5 @@ TEST(ExceptionSafety, TapeUnchangedAfterException) {
 
   // Tape size must be unchanged because the exception occurred before any
   // tape-modifying operation.
-  EXPECT_EQ(tape.size(), size_before);
+  EXPECT_EQ(tape.get_num_nodes(), size_before);
 }
