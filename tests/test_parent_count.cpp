@@ -7,7 +7,7 @@
  */
 
 #include "adventure/expr.hpp"
-#include "adventure/variable.hpp"
+#include "adventure/reverse.hpp"
 
 namespace ad = adventure;
 

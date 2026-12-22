@@ -4,8 +4,8 @@
 #include <vector>
 
 #include "adventure/config.hpp"
+#include "adventure/reverse.hpp"
 #include "adventure/tape.hpp"
-#include "adventure/variable.hpp"
 
 namespace ad = adventure;
 

@@ -12,8 +12,8 @@
 #include <cmath>
 #include <type_traits>
 
+#include "adventure/reverse.hpp"
 #include "adventure/tape.hpp"
-#include "adventure/variable.hpp"
 
 namespace ad = adventure;
 

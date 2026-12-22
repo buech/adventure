@@ -9,8 +9,8 @@
 #include <gtest/gtest.h>
 
 #include "adventure/expr.hpp"
+#include "adventure/reverse.hpp"
 #include "adventure/tape.hpp"
-#include "adventure/variable.hpp"
 
 namespace ad = adventure;
 

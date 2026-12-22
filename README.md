@@ -14,12 +14,12 @@ automatic differentiation using Jacobi tapes and expression templates.
 - C++20
 
 ## Quick Start
-- Include `adventure/variable.hpp` and use the `adventure::Variable` API:
+Include `adventure/reverse.hpp` and use the `adventure::Variable` API:
 
 ```cpp
 #include <iostream>
 
-#include "adventure/variable.hpp"
+#include "adventure/reverse.hpp"
 
 namespace ad = adventure;
 
