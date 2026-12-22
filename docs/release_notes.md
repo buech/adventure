@@ -1,5 +1,25 @@
 # Release Notes
 
+## v1.0.0
+### Breaking Changes
+- renamed `adventure::Variable` to `adventure::Reverse` and the public header from `adventure/variable.hpp` to `adventure/reverse.hpp`
+- renamed `Tape::backward()` to `Tape::compute_adjoints()`
+- renamed `Tape::size()` to `Tape::get_num_nodes()`
+- renamed the tape index macro and type from `ADVENTURE_INDEX_TYPE` and `adventure::index_t` to `ADVENTURE_TAPE_INDEX_TYPE` and `adventure::tape_index_t`
+- renamed the internal derivative traversal API from `derivative()` to `write_derivatives()`
+- removed the `ADVENTURE_SHALLOW_COPY` option
+- removed internal edge merging and `EdgeWriter`
+- removed `as_expr()` helper
+- moved `parent_count` and all ops in `ops.hpp` to namespace `detail`
+- renamed `StorageType` to `expression_storage_t` and moved to namespace `detail`
+- made expression subexpression storage configurable with `ADVENTURE_STORE_SUBEXPRESSIONS_BY_REFERENCE`, which is enabled by default
+- moved all operator overloads to free non-member functions
+
+### Features
+- added CMake options for forced inlining and thread-local global tape storage
+- added support for storing expression subexpressions by reference or by value, defaults to references
+- added version information macro definitions in `config.hpp`
+
 ## v0.2.3
 ### Documentation
 - updated and extended documentation

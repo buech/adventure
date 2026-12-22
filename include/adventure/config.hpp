@@ -11,9 +11,9 @@
 #include <cstdint>
 #include <type_traits>
 
-#define ADVENTURE_VERSION_MAJOR 0
-#define ADVENTURE_VERSION_MINOR 2
-#define ADVENTURE_VERSION_PATCH 3
+#define ADVENTURE_VERSION_MAJOR 1
+#define ADVENTURE_VERSION_MINOR 0
+#define ADVENTURE_VERSION_PATCH 0
 
 /// The type used for indexing into tapes.
 #ifndef ADVENTURE_TAPE_INDEX_TYPE
