@@ -165,7 +165,7 @@ class Tape {
   template <class Expr>
   ADVENTURE_STRONG_INLINE tape_index_t process_expression(const Expr &e) {
     const std::size_t start = edges_.size();
-    e.derivative(T(1), edges_);
+    e.write_derivatives(T(1), edges_);
     const std::size_t num_active_args = edges_.size() - start;
 
     if (num_active_args == 0) {

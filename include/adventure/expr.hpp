@@ -57,9 +57,9 @@ struct ExprBase {
    * @param args Additional arguments to forward to the implementation.
    */
   template <class... Args>
-  constexpr ADVENTURE_STRONG_INLINE void derivative(T coeff,
-                                                    Args &&...args) const {
-    static_cast<const Derived &>(*this).derivative_impl(
+  constexpr ADVENTURE_STRONG_INLINE void write_derivatives(
+      T coeff, Args &&...args) const {
+    static_cast<const Derived &>(*this).write_derivatives_impl(
         coeff, std::forward<Args>(args)...);
   }
   constexpr ADVENTURE_STRONG_INLINE auto operator+(T r) const {
@@ -208,7 +208,8 @@ struct ConstExpr : ExprBase<ConstExpr<T>, T> {
   constexpr ADVENTURE_STRONG_INLINE T value_impl() const { return result; }
   /// Implementation of derivative writing for this expression type; a no-op.
   template <class... Args>
-  constexpr ADVENTURE_STRONG_INLINE void derivative_impl(T, Args &&...) const {}
+  constexpr ADVENTURE_STRONG_INLINE void write_derivatives_impl(
+      T, Args &&...) const {}
   /// Friend declaration, so the CRTP base class has access to implementations.
   friend ExprBase<ConstExpr, T>;
 };
@@ -262,18 +263,18 @@ struct BinExpr : ExprBase<BinExpr<Op, First, Second, T>, T> {
    * (left-most) input expression.
    */
   template <class... Args>
-  constexpr ADVENTURE_STRONG_INLINE void derivative_impl(T coeff,
-                                                         Args &&...args) const {
+  constexpr ADVENTURE_STRONG_INLINE void write_derivatives_impl(
+      T coeff, Args &&...args) const {
     if constexpr (parent_count<First>::value != 0) {
       const T left_coeff =
           coeff * Op::coeff_left(first.value(), second.value());
-      first.derivative(left_coeff, std::forward<Args>(args)...);
+      first.write_derivatives(left_coeff, std::forward<Args>(args)...);
     }
 
     if constexpr (parent_count<Second>::value != 0) {
       const T right_coeff =
           coeff * Op::coeff_right(first.value(), second.value());
-      second.derivative(right_coeff, std::forward<Args>(args)...);
+      second.write_derivatives(right_coeff, std::forward<Args>(args)...);
     }
   }
 
@@ -330,20 +331,21 @@ struct TernaryExpr : ExprBase<TernaryExpr<Op, First, Second, Third, T>, T> {
    * input expression and continuing through the second and third.
    */
   template <class... Args>
-  constexpr ADVENTURE_STRONG_INLINE void derivative_impl(T coeff,
-                                                         Args &&...args) const {
+  constexpr ADVENTURE_STRONG_INLINE void write_derivatives_impl(
+      T coeff, Args &&...args) const {
     if constexpr (parent_count<First>::value != 0) {
-      first.derivative(
+      first.write_derivatives(
           coeff * Op::coeff_first(first.value(), second.value(), third.value()),
           std::forward<Args>(args)...);
     }
     if constexpr (parent_count<Second>::value != 0) {
-      second.derivative(coeff * Op::coeff_second(first.value(), second.value(),
-                                                 third.value()),
-                        std::forward<Args>(args)...);
+      second.write_derivatives(
+          coeff *
+              Op::coeff_second(first.value(), second.value(), third.value()),
+          std::forward<Args>(args)...);
     }
     if constexpr (parent_count<Third>::value != 0) {
-      third.derivative(
+      third.write_derivatives(
           coeff * Op::coeff_third(first.value(), second.value(), third.value()),
           std::forward<Args>(args)...);
     }
@@ -392,11 +394,11 @@ struct UnaryExpr : ExprBase<UnaryExpr<Op, First, T>, T> {
 
   /// Implementation of derivative writing for this expression type.
   template <class... Args>
-  constexpr ADVENTURE_STRONG_INLINE void derivative_impl(T coeff,
-                                                         Args &&...args) const {
+  constexpr ADVENTURE_STRONG_INLINE void write_derivatives_impl(
+      T coeff, Args &&...args) const {
     if constexpr (parent_count<First>::value != 0) {
       const T factor = coeff * Op::derivative(first.value());
-      first.derivative(factor, std::forward<Args>(args)...);
+      first.write_derivatives(factor, std::forward<Args>(args)...);
     }
   }
 

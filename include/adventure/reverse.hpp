@@ -92,7 +92,8 @@ class Reverse : public ExprBase<Reverse<T>, T> {
    * @param coeff The coefficient/partial derivative of the current edge.
    */
   template <class Edges>
-  ADVENTURE_STRONG_INLINE void derivative_impl(T coeff, Edges &edges) const {
+  ADVENTURE_STRONG_INLINE void write_derivatives_impl(T coeff,
+                                                      Edges &edges) const {
     if (!is_active() || coeff == T(0)) return;
     edges.emplace_back(idx_, coeff);
   }
