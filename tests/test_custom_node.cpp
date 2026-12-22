@@ -32,7 +32,7 @@ TEST(CustomNode, MetadataVerification) {
   std::size_t expr_idx = f.tape_index();
   tape.register_output(f);
   f.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
 
   const auto &arities = tape.get_arities();
   // The node created by materialise should be a node with arity 3.

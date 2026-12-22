@@ -22,9 +22,10 @@ namespace adventure {
 /**
  * Each Variable holds an index into the thread-local tape. Variables are not
  * automatically added to the tape; they must be explicitly registered as inputs
- * using #adventure::Tape::register_input. Output variables can be registered
- * with #adventure::Tape::register_output, after which their adjoint (gradient)
- * can be set directly via #grad() before calling #adventure::Tape::backward.
+ * using #adventure::Tape::register_input(). Output variables can be registered
+ * with #adventure::Tape::register_output(), after which their adjoint
+ * (gradient) can be set directly via #grad() before calling
+ * #adventure::Tape::compute_adjoints().
  *
  * @tparam T Scalar type (default: double).
  */
@@ -43,7 +44,7 @@ class Variable : public ExprBase<Variable<T>, T> {
   /// Construct a variable with a given value.
   /**
    * The variable is *not* automatically added to the tape. Use
-   * #adventure::Tape::register_input to add it as a leaf input.
+   * #adventure::Tape::register_input() to add it as a leaf input.
    *
    * @param v Primal value of the variable.
    */
@@ -107,7 +108,7 @@ class Variable : public ExprBase<Variable<T>, T> {
   /**
    * For tracked variables this returns a reference to the stored adjoint,
    * allowing the user to assign a seed before calling
-   * #adventure::Tape::backward.
+   * #adventure::Tape::compute_adjoints().
    *
    * @throws std::logic_error if this variable is not active or not attached to
    *  any tape.

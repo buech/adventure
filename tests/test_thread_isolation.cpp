@@ -25,7 +25,7 @@ void thread_body(Scalar input, Scalar /*expected_grad*/) {
   ad::Variable<Scalar> y = x * x;  // y = x^2
   tape.register_output(y);
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   EXPECT_NEAR(x.grad(), Scalar(2) * input, 1e-9);
   // After clear, the tape should contain exactly three nodes (1 leaf + 2 unary
   // nodes)

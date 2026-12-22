@@ -25,7 +25,7 @@ static void BM_Gradient(benchmark::State &state) {
                              Scalar(2.0) * (x + Scalar(1.0));
     tape.register_output(y);
     y.grad() = Scalar(1);
-    tape.backward();
+    tape.compute_adjoints();
     benchmark::DoNotOptimize(x.grad());
   }
   state.counters["tape_nodes"] =

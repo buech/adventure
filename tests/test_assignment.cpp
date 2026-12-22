@@ -55,7 +55,7 @@ TYPED_TEST(AssignmentTest, CopyActiveVariable) {
   ad::Variable<Scalar> f = y * y;
   tape.register_output(f);
   f.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
 
   // Gradient of `y` must be the correct derivative 2*y.
   Scalar expected_y_grad = Scalar(2) * y.value();
@@ -89,7 +89,7 @@ TYPED_TEST(AssignmentTest, MoveActiveVariableTransfersNode) {
   ad::Variable<Scalar> g = b + Scalar(2);
   tape.register_output(g);
   g.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
 
   // The derivative of (b + 2) w.r.t. b is 1, so `b`'s gradient must be 1.
   EXPECT_EQ(b.grad(), Scalar(1));
@@ -125,7 +125,7 @@ TYPED_TEST(AssignmentTest, CompoundAddAssign) {
 
   tape.register_output(y);
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   EXPECT_EQ(x.grad(), Scalar(1));
 }
 
@@ -144,7 +144,7 @@ TYPED_TEST(AssignmentTest, CompoundMulAssign) {
 
   tape.register_output(y);
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   // dy/dx = 2
   EXPECT_EQ(x.grad(), Scalar(2));
 }
@@ -165,7 +165,7 @@ TYPED_TEST(AssignmentTest, CompoundAddAssignExpr) {
 
   tape.register_output(y);
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   // dy/dx = 1 + 2*x = 1 + 4 = 5
   EXPECT_EQ(x.grad(), Scalar(5));
 }
@@ -186,7 +186,7 @@ TYPED_TEST(AssignmentTest, CompoundMulAssignExpr) {
 
   tape.register_output(y);
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   // dy/dx = 4*x = 8
   EXPECT_EQ(x.grad(), Scalar(8));
 }
@@ -212,7 +212,7 @@ TYPED_TEST(AssignmentTest, AssignFromPassive) {
   ad::Variable<Scalar> y = x * x;
   tape.register_output(y);
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   EXPECT_EQ(x.grad(), Scalar(2) * Scalar(5.0));
 }
 

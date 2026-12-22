@@ -163,7 +163,7 @@ TYPED_TEST(VariableCtorTest, CopyCtorSharesAdjoint) {
   ad::Variable<Scalar> f = y * y;  // f = y^2
   tape.register_output(f);
   f.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
 
   // Because y and x share the same tape node, both must have the same
   // gradient (2 * original value).

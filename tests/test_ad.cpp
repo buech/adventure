@@ -26,7 +26,7 @@ Scalar unary_gradient(Scalar x, Func f) {
   tape.register_input(var);
   ad::Variable<Scalar> y = f(var);
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   return var.grad();
 }
 
@@ -44,7 +44,7 @@ std::pair<Scalar, Scalar> binary_gradient(Scalar x, Scalar y, Func f) {
   tape.register_input(vy);
   ad::Variable<Scalar> out = f(vx, vy);
   out.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   return {vx.grad(), vy.grad()};
 }
 
@@ -77,7 +77,7 @@ TYPED_TEST(ADTest, TapeClear) {
   tape.register_input(x);
   ad::Variable<Scalar> y = x + x;
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   Scalar grad1 = x.grad();
 
   tape.clear();
@@ -85,7 +85,7 @@ TYPED_TEST(ADTest, TapeClear) {
   tape.register_input(x2);
   ad::Variable<Scalar> y2 = x2 + x2;
   y2.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   Scalar grad2 = x2.grad();
 
   expect_near(grad1, grad2);
@@ -102,7 +102,7 @@ TYPED_TEST(ADTest, SimpleGradient) {
   ad::Variable<Scalar> y = x * x + sin(x);
   expect_near(y.value(), x_val * x_val + std::sin(x_val));
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   Scalar expected = Scalar(2) * Scalar(2) + std::cos(x_val);
   expect_near(x.grad(), expected);
 }
@@ -118,7 +118,7 @@ TYPED_TEST(ADTest, SinGradient) {
   ad::Variable<Scalar> y = sin(var);
   expect_near(y.value(), std::sin(x_val));
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   Scalar grad = var.grad();
   expect_near(grad, std::cos(x_val));
 }
@@ -134,7 +134,7 @@ TYPED_TEST(ADTest, CosGradient) {
   ad::Variable<Scalar> y = cos(var);
   expect_near(y.value(), std::cos(x_val));
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   Scalar grad = var.grad();
   expect_near(grad, -std::sin(x_val));
 }
@@ -150,7 +150,7 @@ TYPED_TEST(ADTest, ExpGradient) {
   ad::Variable<Scalar> y = exp(var);
   expect_near(y.value(), std::exp(x_val));
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   Scalar grad = var.grad();
   expect_near(grad, std::exp(x_val));
 }
@@ -166,7 +166,7 @@ TYPED_TEST(ADTest, LogGradient) {
   ad::Variable<Scalar> y = log(var);
   expect_near(y.value(), std::log(x_val));
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   Scalar grad = var.grad();
   expect_near(grad, Scalar(1) / x_val);
 }
@@ -182,7 +182,7 @@ TYPED_TEST(ADTest, Log10Gradient) {
   ad::Variable<Scalar> y = log10(var);
   expect_near(y.value(), std::log10(x_val));
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   Scalar expected = Scalar(1) / (x_val * std::log(Scalar(10)));
   expect_near(var.grad(), expected);
 }
@@ -197,7 +197,7 @@ TYPED_TEST(ADTest, TanhGradient) {
   ad::Variable<Scalar> y = tanh(var);
   expect_near(y.value(), std::tanh(x_val));
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   Scalar grad = var.grad();
   expect_near(grad, Scalar(1) - std::tanh(x_val) * std::tanh(x_val));
 }
@@ -212,7 +212,7 @@ TYPED_TEST(ADTest, SqrtGradient) {
   ad::Variable<Scalar> y = sqrt(var);
   expect_near(y.value(), std::sqrt(x_val));
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   Scalar expected = Scalar(0.5) / std::sqrt(x_val);
   expect_near(var.grad(), expected);
 }
@@ -227,7 +227,7 @@ TYPED_TEST(ADTest, CbrtGradient) {
   ad::Variable<Scalar> y = cbrt(var);
   expect_near(y.value(), std::cbrt(x_val));
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   Scalar expected =
       Scalar(1) / (Scalar(3) * std::cbrt(x_val) * std::cbrt(x_val));
   expect_near(var.grad(), expected);
@@ -243,7 +243,7 @@ TYPED_TEST(ADTest, AbsGradient) {
   ad::Variable<Scalar> y = abs(var);
   expect_near(y.value(), std::abs(x_val));
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   // derivative: sign(x)
   Scalar expected = (x_val > Scalar(0))
                         ? Scalar(1)
@@ -264,7 +264,7 @@ TYPED_TEST(ADTest, AbsGradientVarious) {
     expect_near(y.value(), std::abs(x_val));
     tape.register_output(y);
     y.grad() = Scalar(1);
-    tape.backward();
+    tape.compute_adjoints();
     expect_near(var.grad(), expected_grad);
   };
 
@@ -291,7 +291,7 @@ TYPED_TEST(ADTest, MinGradient) {
   ad::Variable<Scalar> y = min(a, b);
   expect_near(y.value(), std::min(a_val, b_val));
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   if (a_val < b_val) {
     expect_near(a.grad(), Scalar(1));
     expect_near(b.grad(), Scalar(0));
@@ -313,7 +313,7 @@ TYPED_TEST(ADTest, MaxGradient) {
   ad::Variable<Scalar> y = max(a, b);
   expect_near(y.value(), std::max(a_val, b_val));
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   if (a_val > b_val) {
     expect_near(a.grad(), Scalar(1));
     expect_near(b.grad(), Scalar(0));
@@ -343,7 +343,7 @@ TYPED_TEST(ADTest, ClampGradientInside) {
   ad::Variable<Scalar> y = clamp(x, lo, hi);
   expect_near(y.value(), x_val);
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
 
   // Derivative w.r.t. x is 1, lo/hi get 0.
   expect_near(x.grad(), Scalar(1));
@@ -370,7 +370,7 @@ TYPED_TEST(ADTest, ClampGradientOutside) {
   ad::Variable<Scalar> y = clamp(x, lo, hi);
   expect_near(y.value(), lo_val);
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
 
   // Derivative w.r.t. x is 0, lo gets the gradient.
   expect_near(x.grad(), Scalar(0));
@@ -387,7 +387,7 @@ TYPED_TEST(ADTest, AddGradient) {
   ad::Variable<Scalar> y = x + ad::Variable<Scalar>(Scalar(3.0));
   expect_near(y.value(), x_val + Scalar(3));
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   expect_near(x.grad(), Scalar(1));
 }
 
@@ -401,7 +401,7 @@ TYPED_TEST(ADTest, SubGradient) {
   ad::Variable<Scalar> y = x - ad::Variable<Scalar>(Scalar(2.0));
   expect_near(y.value(), x_val - Scalar(2));
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   expect_near(x.grad(), Scalar(1));
 }
 
@@ -416,7 +416,7 @@ TYPED_TEST(ADTest, MulGradient) {
   ad::Variable<Scalar> y = x * ad::Variable<Scalar>(c);
   expect_near(y.value(), x_val * c);
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   expect_near(x.grad(), c);
 }
 
@@ -431,7 +431,7 @@ TYPED_TEST(ADTest, DivGradient) {
   ad::Variable<Scalar> y = x / ad::Variable<Scalar>(c);
   expect_near(y.value(), x_val / c);
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   expect_near(x.grad(), Scalar(1) / c);
 }
 
@@ -446,7 +446,7 @@ TYPED_TEST(ADTest, AddScalarRight) {
   ad::Variable<Scalar> y = x + c;
   expect_near(y.value(), x_val + c);
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   expect_near(x.grad(), Scalar(1));
 }
 
@@ -461,7 +461,7 @@ TYPED_TEST(ADTest, AddScalarLeft) {
   ad::Variable<Scalar> y = c + x;
   expect_near(y.value(), c + x_val);
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   expect_near(x.grad(), Scalar(1));
 }
 
@@ -476,7 +476,7 @@ TYPED_TEST(ADTest, SubScalarRight) {
   ad::Variable<Scalar> y = x - c;
   expect_near(y.value(), x_val - c);
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   expect_near(x.grad(), Scalar(1));
 }
 
@@ -491,7 +491,7 @@ TYPED_TEST(ADTest, SubScalarLeft) {
   ad::Variable<Scalar> y = c - x;
   expect_near(y.value(), c - x_val);
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   expect_near(x.grad(), -Scalar(1));
 }
 
@@ -506,7 +506,7 @@ TYPED_TEST(ADTest, MulScalarRight) {
   ad::Variable<Scalar> y = x * c;
   expect_near(y.value(), x_val * c);
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   expect_near(x.grad(), c);
 }
 
@@ -521,7 +521,7 @@ TYPED_TEST(ADTest, MulScalarLeft) {
   ad::Variable<Scalar> y = c * x;
   expect_near(y.value(), c * x_val);
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   expect_near(x.grad(), c);
 }
 
@@ -536,7 +536,7 @@ TYPED_TEST(ADTest, DivScalarRight) {
   ad::Variable<Scalar> y = x / c;
   expect_near(y.value(), x_val / c);
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   expect_near(x.grad(), Scalar(1) / c);
 }
 
@@ -551,7 +551,7 @@ TYPED_TEST(ADTest, DivScalarLeft) {
   ad::Variable<Scalar> y = c / x;
   expect_near(y.value(), c / x_val);
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   // derivative of c/x w.r.t x is -c / x^2
   expect_near(x.grad(), -c / (x_val * x_val));
 }
@@ -566,7 +566,7 @@ TYPED_TEST(ADTest, ChainRule) {
   ad::Variable<Scalar> y = sin(x) * exp(x);
   expect_near(y.value(), std::sin(x_val) * std::exp(x_val));
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   Scalar expected =
       std::cos(x_val) * std::exp(x_val) + std::sin(x_val) * std::exp(x_val);
   expect_near(x.grad(), expected);
@@ -583,7 +583,7 @@ TYPED_TEST(ADTest, SeededSingleOutput) {
   ad::Variable<Scalar> y = x * x;
   expect_near(y.value(), x_val * x_val);
   y.grad() = seed;
-  tape.backward();
+  tape.compute_adjoints();
   Scalar expected = Scalar(2) * x_val * seed;
   expect_near(x.grad(), expected);
 }
@@ -615,7 +615,7 @@ TYPED_TEST(ADTest, MultiOutputGradient) {
   o1.grad() = seed1;
   o2.grad() = seed2;
 
-  tape.backward();
+  tape.compute_adjoints();
 
   // Expected gradients:
   //   do1/da = b, do1/db = a
@@ -643,7 +643,7 @@ TYPED_TEST(ADTest, MultipleInputs) {
   ad::Variable<Scalar> f = x * y + sin(y);
   expect_near(f.value(), x_val * y_val + std::sin(y_val));
   f.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   // df/dx = y
   // df/dy = x + cos(y)
   Scalar expected_dx = y_val;
@@ -663,7 +663,7 @@ TYPED_TEST(ADTest, ZeroSeed) {
   ad::Variable<Scalar> y = x * x;
   expect_near(y.value(), x_val * x_val);
   y.grad() = Scalar(0);
-  tape.backward();
+  tape.compute_adjoints();
   expect_near(x.grad(), Scalar(0));
 }
 
@@ -678,7 +678,7 @@ TYPED_TEST(ADTest, PowConstantExponent) {
   ad::Variable<Scalar> y = pow(var, Scalar(3.0));
   expect_near(y.value(), std::pow(x_val, Scalar(3.0)));
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   Scalar grad = var.grad();
   expect_near(grad, expected);
 }
@@ -780,7 +780,7 @@ TYPED_TEST(ADTest, UnaryMinus) {
   EXPECT_EQ(y.value(), -x_val);
 
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
 
   EXPECT_EQ(x.grad(), Scalar(-1));
 }
@@ -795,7 +795,7 @@ TYPED_TEST(ADTest, AtanGradient) {
   ad::Variable<Scalar> y = atan(x);
   EXPECT_NEAR(y.value(), std::atan(x_val), 1e-12);
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   Scalar expected = Scalar(1) / (Scalar(1) + x_val * x_val);
   EXPECT_NEAR(x.grad(), expected, 1e-12);
 }
@@ -812,7 +812,7 @@ TYPED_TEST(ADTest, IntegerLiteralArithmetic) {
   ad::Variable<Scalar> y = x - 1;
   EXPECT_NEAR(y.value(), Scalar(1.0), 1e-12);
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   EXPECT_NEAR(x.grad(), Scalar(1), 1e-12);
 
   // Left-hand side integer literal
@@ -822,7 +822,7 @@ TYPED_TEST(ADTest, IntegerLiteralArithmetic) {
   ad::Variable<Scalar> z = 1 - x2;
   EXPECT_NEAR(z.value(), Scalar(-1.0), 1e-12);
   z.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
   EXPECT_NEAR(x2.grad(), Scalar(-1), 1e-12);
 }
 
@@ -840,7 +840,7 @@ TYPED_TEST(ADTest, PowIntegerExponent) {
   EXPECT_NEAR(y.value(), std::pow(x_val, Scalar(20)), 1e-12);
 
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
 
   // derivative = 20 * x^(20-1)
   Scalar expected = Scalar(20) * std::pow(x_val, Scalar(19));
@@ -861,7 +861,7 @@ TYPED_TEST(ADTest, PowIntegerBase) {
   EXPECT_NEAR(y.value(), std::pow(Scalar(5), x_val), 1e-12);
 
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
 
   // derivative = 5^x * ln(5)
   Scalar expected = std::pow(Scalar(5), x_val) * std::log(Scalar(5));

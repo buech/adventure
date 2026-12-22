@@ -114,7 +114,7 @@ class Tape {
    * Accumulates the partial derivatives of all operations with respect to their
    * inputs into each nodes adjoint storage.
    */
-  void backward() {
+  void compute_adjoints() {
     const std::size_t node_cnt = arities_.size();
     std::size_t edge = edges_.size();  // one past last edge
 

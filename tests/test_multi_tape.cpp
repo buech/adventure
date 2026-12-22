@@ -22,7 +22,7 @@ TEST(MultiTape, SimpleGradient) {
   f(x, y);
   ad::tape_index_t idx_y = tape.register_output(y);
   tape.adj_at(idx_y) = 1.0;
-  tape.backward();
+  tape.compute_adjoints();
   const double &grad = tape.adj_at(idx_x);
   EXPECT_NEAR(grad, std::cos(2.0), 1e-12);
 }
@@ -42,7 +42,7 @@ TEST(MultiTape, MultipleTapes) {
     f(x, y);
     idx_y[i] = tape.register_output(y);
     tapes[i].adj_at(idx_y[i]) = seeds[i];
-    tape.backward();
+    tape.compute_adjoints();
   }
 
   for (std::size_t i = 0; i < N; ++i) {
@@ -68,7 +68,7 @@ TEST(MultiTape, ResetAndReevaluate) {
     f(x, y);
     idx_y[i] = tape.register_output(y);
     tape.adj_at(idx_y[i]) = seeds1[i];
-    tape.backward();
+    tape.compute_adjoints();
     const double &grad1 = tapes[i].adj_at(idx_x[i]);
     EXPECT_NEAR(grad1, seeds1[i] * std::cos(inputs[i]), 1e-12);
   }
@@ -78,7 +78,7 @@ TEST(MultiTape, ResetAndReevaluate) {
     auto &tape = tapes[i];
     tape.reset_adj();
     tape.adj_at(idx_y[i]) = seeds2[i];
-    tape.backward();
+    tape.compute_adjoints();
     const double &grad2 = tape.adj_at(idx_x[i]);
     EXPECT_NEAR(grad2, seeds2[i] * std::cos(inputs[i]), 1e-12);
   }

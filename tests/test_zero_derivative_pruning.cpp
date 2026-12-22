@@ -29,7 +29,7 @@ TEST(ZeroDerivativePruning, MinOpEdgePruned) {
   ad::Variable<Scalar> y = min(a, b);
   tape.register_output(y);
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
 
   // The node for `y` should have arity 1 (only parent a) because the
   // coefficient for b is zero and should have been pruned.
@@ -58,7 +58,7 @@ TEST(ZeroDerivativePruning, ComplexExpressionAllZero) {
   ad::Variable<Scalar> y = (min(a, b) + max(a, b)) * Scalar(0.0);
   tape.register_output(y);
   y.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
 
   std::size_t node_idx = y.tape_index();
   EXPECT_EQ(tape.get_arities()[node_idx], 0u)

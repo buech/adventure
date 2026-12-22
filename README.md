@@ -32,7 +32,7 @@ int main() {
   tape.register_output(y);
 
   y.grad() = 1.0;          // seed output
-  tape.backward();         // compute adjoints
+  tape.compute_adjoints();
   double dx = x.grad();    // gradient dy/dx
 
   std::cout << "x.grad() = " << dx << std::endl;

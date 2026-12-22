@@ -29,10 +29,10 @@ TEST(MultipleExpressions, VariableReuse) {
   // 3. Second expression that re-uses y: z = y + x
   ad::Variable<Scalar> z = y + x;  // another binary node
 
-  // Seed the output and run backward.
+  // Seed the output and run compute_adjoints.
   tape.register_output(z);
   z.grad() = Scalar(1);
-  tape.backward();
+  tape.compute_adjoints();
 
   // 4. Verify gradients.
   // dz/dx = 2*x + 1  (x = 3 -> 7)
