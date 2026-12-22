@@ -8,6 +8,7 @@ theme: readthedocs
 nav:
   - "About":
     - "Home": "index.md"
+    - "Release Notes": "release_notes.md"
   - "API Documentation":
     - "Classes":
       - "Class List": "adventure/annotated.md"
