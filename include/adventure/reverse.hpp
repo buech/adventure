@@ -318,7 +318,7 @@ class Reverse : public ExprBase<Reverse<T>, T> {
     const T primal = e.value();
 
     // pure constant -> no tape node
-    if constexpr (parent_count<Expr>::value == 0) {
+    if constexpr (detail::parent_count<Expr>::value == 0) {
       return Reverse<T>(primal);
     }
 
@@ -346,8 +346,10 @@ class Reverse : public ExprBase<Reverse<T>, T> {
   }
 };
 
+namespace detail {
 /// Reverse is a leaf node with a single parent (itself) when active.
 template <class T>
 struct parent_count<Reverse<T>> : std::integral_constant<std::size_t, 1> {};
+}  // namespace detail
 
 }  // namespace adventure

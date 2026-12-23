@@ -162,6 +162,8 @@ struct ExprBase {
   }
 };
 
+namespace detail {
+
 /// Type trait giving the number of parent nodes of an expression.
 /**
  * @tparam E The expression whose number of parents to check.
@@ -189,6 +191,8 @@ struct parent_count<TernaryExpr<Op, First, Second, Third, T>>
 /// Specialization for #UnaryExpr.
 template <class Op, class E, class T>
 struct parent_count<UnaryExpr<Op, E, T>> : parent_count<E> {};
+
+}  // namespace detail
 
 /// Expression representing an AD constant/passive value.
 /**
@@ -265,13 +269,13 @@ struct BinExpr : ExprBase<BinExpr<Op, First, Second, T>, T> {
   template <class... Args>
   constexpr ADVENTURE_STRONG_INLINE void write_derivatives_impl(
       T coeff, Args &&...args) const {
-    if constexpr (parent_count<First>::value != 0) {
+    if constexpr (detail::parent_count<First>::value != 0) {
       const T left_coeff =
           coeff * Op::coeff_left(first.value(), second.value());
       first.write_derivatives(left_coeff, std::forward<Args>(args)...);
     }
 
-    if constexpr (parent_count<Second>::value != 0) {
+    if constexpr (detail::parent_count<Second>::value != 0) {
       const T right_coeff =
           coeff * Op::coeff_right(first.value(), second.value());
       second.write_derivatives(right_coeff, std::forward<Args>(args)...);
@@ -333,18 +337,18 @@ struct TernaryExpr : ExprBase<TernaryExpr<Op, First, Second, Third, T>, T> {
   template <class... Args>
   constexpr ADVENTURE_STRONG_INLINE void write_derivatives_impl(
       T coeff, Args &&...args) const {
-    if constexpr (parent_count<First>::value != 0) {
+    if constexpr (detail::parent_count<First>::value != 0) {
       first.write_derivatives(
           coeff * Op::coeff_first(first.value(), second.value(), third.value()),
           std::forward<Args>(args)...);
     }
-    if constexpr (parent_count<Second>::value != 0) {
+    if constexpr (detail::parent_count<Second>::value != 0) {
       second.write_derivatives(
           coeff *
               Op::coeff_second(first.value(), second.value(), third.value()),
           std::forward<Args>(args)...);
     }
-    if constexpr (parent_count<Third>::value != 0) {
+    if constexpr (detail::parent_count<Third>::value != 0) {
       third.write_derivatives(
           coeff * Op::coeff_third(first.value(), second.value(), third.value()),
           std::forward<Args>(args)...);
@@ -396,7 +400,7 @@ struct UnaryExpr : ExprBase<UnaryExpr<Op, First, T>, T> {
   template <class... Args>
   constexpr ADVENTURE_STRONG_INLINE void write_derivatives_impl(
       T coeff, Args &&...args) const {
-    if constexpr (parent_count<First>::value != 0) {
+    if constexpr (detail::parent_count<First>::value != 0) {
       const T factor = coeff * Op::derivative(first.value());
       first.write_derivatives(factor, std::forward<Args>(args)...);
     }
