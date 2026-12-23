@@ -11,7 +11,7 @@
 #include <algorithm>
 #include <cmath>
 
-namespace adventure {
+namespace adventure::detail {
 
 struct AddOp {
   template <class T>
@@ -289,4 +289,4 @@ struct ClampOp {
   }
 };
 
-}  // namespace adventure
+}  // namespace adventure::detail

@@ -12,7 +12,7 @@
 
 #include "adventure/ops.hpp"
 
-using namespace adventure;
+using namespace adventure::detail;
 
 TEST(Ops, Coefficients) {
   // Add / Sub

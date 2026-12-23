@@ -64,46 +64,46 @@ struct ExprBase {
   }
   constexpr ADVENTURE_STRONG_INLINE auto operator+(T r) const {
     ConstExpr<T> scalar{r};
-    return BinExpr<AddOp, Derived, ConstExpr<T>, T>(
+    return BinExpr<detail::AddOp, Derived, ConstExpr<T>, T>(
         static_cast<const Derived &>(*this), std::move(scalar));
   }
   friend constexpr ADVENTURE_STRONG_INLINE auto operator+(T l,
                                                           const ExprBase &r) {
     ConstExpr<T> scalar{l};
-    return BinExpr<AddOp, ConstExpr<T>, Derived, T>(
+    return BinExpr<detail::AddOp, ConstExpr<T>, Derived, T>(
         std::move(scalar), static_cast<const Derived &>(r));
   }
   constexpr ADVENTURE_STRONG_INLINE auto operator-(T r) const {
     ConstExpr<T> scalar{r};
-    return BinExpr<SubOp, Derived, ConstExpr<T>, T>(
+    return BinExpr<detail::SubOp, Derived, ConstExpr<T>, T>(
         static_cast<const Derived &>(*this), std::move(scalar));
   }
   friend constexpr ADVENTURE_STRONG_INLINE auto operator-(T l,
                                                           const ExprBase &r) {
     ConstExpr<T> scalar{l};
-    return BinExpr<SubOp, ConstExpr<T>, Derived, T>(
+    return BinExpr<detail::SubOp, ConstExpr<T>, Derived, T>(
         std::move(scalar), static_cast<const Derived &>(r));
   }
   constexpr ADVENTURE_STRONG_INLINE auto operator*(T r) const {
     ConstExpr<T> scalar{r};
-    return BinExpr<MulOp, Derived, ConstExpr<T>, T>(
+    return BinExpr<detail::MulOp, Derived, ConstExpr<T>, T>(
         static_cast<const Derived &>(*this), std::move(scalar));
   }
   friend constexpr ADVENTURE_STRONG_INLINE auto operator*(T l,
                                                           const ExprBase &r) {
     ConstExpr<T> scalar{l};
-    return BinExpr<MulOp, ConstExpr<T>, Derived, T>(
+    return BinExpr<detail::MulOp, ConstExpr<T>, Derived, T>(
         std::move(scalar), static_cast<const Derived &>(r));
   }
   constexpr ADVENTURE_STRONG_INLINE auto operator/(T r) const {
     ConstExpr<T> scalar{r};
-    return BinExpr<DivOp, Derived, ConstExpr<T>, T>(
+    return BinExpr<detail::DivOp, Derived, ConstExpr<T>, T>(
         static_cast<const Derived &>(*this), std::move(scalar));
   }
   friend constexpr ADVENTURE_STRONG_INLINE auto operator/(T l,
                                                           const ExprBase &r) {
     ConstExpr<T> scalar{l};
-    return BinExpr<DivOp, ConstExpr<T>, Derived, T>(
+    return BinExpr<detail::DivOp, ConstExpr<T>, Derived, T>(
         std::move(scalar), static_cast<const Derived &>(r));
   }
   /// Whether the lhs expression's value is equal to a scalar value.
@@ -413,93 +413,93 @@ struct UnaryExpr : ExprBase<UnaryExpr<Op, First, T>, T> {
 template <class L, class R, class T>
 constexpr ADVENTURE_STRONG_INLINE auto operator+(const ExprBase<L, T> &l,
                                                  const ExprBase<R, T> &r) {
-  return BinExpr<AddOp, L, R, T>(static_cast<const L &>(l),
-                                 static_cast<const R &>(r));
+  return BinExpr<detail::AddOp, L, R, T>(static_cast<const L &>(l),
+                                         static_cast<const R &>(r));
 }
 template <class L, class R, class T>
 constexpr ADVENTURE_STRONG_INLINE auto operator-(const ExprBase<L, T> &l,
                                                  const ExprBase<R, T> &r) {
-  return BinExpr<SubOp, L, R, T>(static_cast<const L &>(l),
-                                 static_cast<const R &>(r));
+  return BinExpr<detail::SubOp, L, R, T>(static_cast<const L &>(l),
+                                         static_cast<const R &>(r));
 }
 template <class L, class R, class T>
 constexpr ADVENTURE_STRONG_INLINE auto operator*(const ExprBase<L, T> &l,
                                                  const ExprBase<R, T> &r) {
-  return BinExpr<MulOp, L, R, T>(static_cast<const L &>(l),
-                                 static_cast<const R &>(r));
+  return BinExpr<detail::MulOp, L, R, T>(static_cast<const L &>(l),
+                                         static_cast<const R &>(r));
 }
 template <class L, class R, class T>
 constexpr ADVENTURE_STRONG_INLINE auto operator/(const ExprBase<L, T> &l,
                                                  const ExprBase<R, T> &r) {
-  return BinExpr<DivOp, L, R, T>(static_cast<const L &>(l),
-                                 static_cast<const R &>(r));
+  return BinExpr<detail::DivOp, L, R, T>(static_cast<const L &>(l),
+                                         static_cast<const R &>(r));
 }
 
 template <class E, class T>
 constexpr ADVENTURE_STRONG_INLINE auto sin(const ExprBase<E, T> &e) {
-  return UnaryExpr<SinOp, E, T>(static_cast<const E &>(e));
+  return UnaryExpr<detail::SinOp, E, T>(static_cast<const E &>(e));
 }
 
 template <class E, class T>
 constexpr ADVENTURE_STRONG_INLINE auto cos(const ExprBase<E, T> &e) {
-  return UnaryExpr<CosOp, E, T>(static_cast<const E &>(e));
+  return UnaryExpr<detail::CosOp, E, T>(static_cast<const E &>(e));
 }
 
 template <class E, class T>
 constexpr ADVENTURE_STRONG_INLINE auto exp(const ExprBase<E, T> &e) {
-  return UnaryExpr<ExpOp, E, T>(static_cast<const E &>(e));
+  return UnaryExpr<detail::ExpOp, E, T>(static_cast<const E &>(e));
 }
 
 template <class E, class T>
 constexpr ADVENTURE_STRONG_INLINE auto log(const ExprBase<E, T> &e) {
-  return UnaryExpr<LogOp, E, T>(static_cast<const E &>(e));
+  return UnaryExpr<detail::LogOp, E, T>(static_cast<const E &>(e));
 }
 
 template <class E, class T>
 constexpr ADVENTURE_STRONG_INLINE auto log10(const ExprBase<E, T> &e) {
-  return UnaryExpr<Log10Op, E, T>(static_cast<const E &>(e));
+  return UnaryExpr<detail::Log10Op, E, T>(static_cast<const E &>(e));
 }
 
 template <class E, class T>
 constexpr ADVENTURE_STRONG_INLINE auto tanh(const ExprBase<E, T> &e) {
-  return UnaryExpr<TanhOp, E, T>(static_cast<const E &>(e));
+  return UnaryExpr<detail::TanhOp, E, T>(static_cast<const E &>(e));
 }
 
 template <class E, class T>
 constexpr ADVENTURE_STRONG_INLINE auto tan(const ExprBase<E, T> &e) {
-  return UnaryExpr<TanOp, E, T>(static_cast<const E &>(e));
+  return UnaryExpr<detail::TanOp, E, T>(static_cast<const E &>(e));
 }
 
 template <class E, class T>
 constexpr ADVENTURE_STRONG_INLINE auto abs(const ExprBase<E, T> &e) {
-  return UnaryExpr<AbsOp, E, T>(static_cast<const E &>(e));
+  return UnaryExpr<detail::AbsOp, E, T>(static_cast<const E &>(e));
 }
 
 template <class E, class T>
 constexpr ADVENTURE_STRONG_INLINE auto sqrt(const ExprBase<E, T> &e) {
-  return UnaryExpr<SqrtOp, E, T>(static_cast<const E &>(e));
+  return UnaryExpr<detail::SqrtOp, E, T>(static_cast<const E &>(e));
 }
 
 template <class E, class T>
 constexpr ADVENTURE_STRONG_INLINE auto cbrt(const ExprBase<E, T> &e) {
-  return UnaryExpr<CbrtOp, E, T>(static_cast<const E &>(e));
+  return UnaryExpr<detail::CbrtOp, E, T>(static_cast<const E &>(e));
 }
 
 template <class E, class T>
 constexpr ADVENTURE_STRONG_INLINE auto atan(const ExprBase<E, T> &e) {
-  return UnaryExpr<AtanOp, E, T>(static_cast<const E &>(e));
+  return UnaryExpr<detail::AtanOp, E, T>(static_cast<const E &>(e));
 }
 
 template <class E, class T>
 constexpr ADVENTURE_STRONG_INLINE auto operator-(const ExprBase<E, T> &e) {
-  return UnaryExpr<NegOp, E, T>(static_cast<const E &>(e));
+  return UnaryExpr<detail::NegOp, E, T>(static_cast<const E &>(e));
 }
 
 template <class L, class R, class T>
 constexpr ADVENTURE_STRONG_INLINE auto min(const ExprBase<L, T> &l,
                                            const ExprBase<R, T> &r) {
-  return BinExpr<MinOp, L, R, T>(static_cast<const L &>(l),
-                                 static_cast<const R &>(r));
+  return BinExpr<detail::MinOp, L, R, T>(static_cast<const L &>(l),
+                                         static_cast<const R &>(r));
 }
 template <class L, class T>
 constexpr ADVENTURE_STRONG_INLINE auto min(const ExprBase<L, T> &l, T r) {
@@ -513,8 +513,8 @@ constexpr ADVENTURE_STRONG_INLINE auto min(T l, const ExprBase<R, T> &r) {
 template <class L, class R, class T>
 constexpr ADVENTURE_STRONG_INLINE auto max(const ExprBase<L, T> &l,
                                            const ExprBase<R, T> &r) {
-  return BinExpr<MaxOp, L, R, T>(static_cast<const L &>(l),
-                                 static_cast<const R &>(r));
+  return BinExpr<detail::MaxOp, L, R, T>(static_cast<const L &>(l),
+                                         static_cast<const R &>(r));
 }
 template <class L, class T>
 constexpr ADVENTURE_STRONG_INLINE auto max(const ExprBase<L, T> &l, T r) {
@@ -529,9 +529,9 @@ template <class X, class L, class H, class T>
 constexpr ADVENTURE_STRONG_INLINE auto clamp(const ExprBase<X, T> &x,
                                              const ExprBase<L, T> &lo,
                                              const ExprBase<H, T> &hi) {
-  return TernaryExpr<ClampOp, X, L, H, T>(static_cast<const X &>(x),
-                                          static_cast<const L &>(lo),
-                                          static_cast<const H &>(hi));
+  return TernaryExpr<detail::ClampOp, X, L, H, T>(static_cast<const X &>(x),
+                                                  static_cast<const L &>(lo),
+                                                  static_cast<const H &>(hi));
 }
 template <class X, class L, class T>
 constexpr ADVENTURE_STRONG_INLINE auto clamp(const ExprBase<X, T> &x,
@@ -567,8 +567,8 @@ constexpr ADVENTURE_STRONG_INLINE auto clamp(T x, T lo,
 template <class L, class R, class T>
 constexpr ADVENTURE_STRONG_INLINE auto pow(const ExprBase<L, T> &l,
                                            const ExprBase<R, T> &r) {
-  return BinExpr<PowOp, L, R, T>(static_cast<const L &>(l),
-                                 static_cast<const R &>(r));
+  return BinExpr<detail::PowOp, L, R, T>(static_cast<const L &>(l),
+                                         static_cast<const R &>(r));
 }
 template <class L, class T>
 constexpr ADVENTURE_STRONG_INLINE auto pow(const ExprBase<L, T> &l,
