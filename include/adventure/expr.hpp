@@ -192,6 +192,12 @@ struct parent_count<TernaryExpr<Op, First, Second, Third, T>>
 template <class Op, class E, class T>
 struct parent_count<UnaryExpr<Op, E, T>> : parent_count<E> {};
 
+/// Specialization for ConstExpr; always stored by value.
+template <class T>
+struct expression_storage<ConstExpr<T>> {
+  using type = ConstExpr<T>;
+};
+
 }  // namespace detail
 
 /// Expression representing an AD constant/passive value.
@@ -200,8 +206,6 @@ struct parent_count<UnaryExpr<Op, E, T>> : parent_count<E> {};
  */
 template <class T>
 struct ConstExpr : ExprBase<ConstExpr<T>, T> {
-  /// The type used to store this expression within child expressions.
-  using expression_storage_t = ConstExpr<T>;
   /// The value that this expression represents.
   T result;
   /// Construct a constant expression from a given value.
@@ -230,13 +234,10 @@ struct ConstExpr : ExprBase<ConstExpr<T>, T> {
  */
 template <class Op, class First, class Second, class T>
 struct BinExpr : ExprBase<BinExpr<Op, First, Second, T>, T> {
-  /// The type used to store this expression within child expressions.
-  using expression_storage_t =
-      detail::expression_storage_t<BinExpr<Op, First, Second, T>>;
   /// The first (left-most) input expression of this binary expression.
-  typename First::expression_storage_t first;
+  detail::expression_storage_t<First> first;
   /// The second input expression of this binary expression.
-  typename Second::expression_storage_t second;
+  detail::expression_storage_t<Second> second;
   /// The value/result of this expression.
   T result;
 
@@ -296,15 +297,12 @@ struct BinExpr : ExprBase<BinExpr<Op, First, Second, T>, T> {
  */
 template <class Op, class First, class Second, class Third, class T>
 struct TernaryExpr : ExprBase<TernaryExpr<Op, First, Second, Third, T>, T> {
-  /// The type used to store this expression within child expressions.
-  using expression_storage_t =
-      detail::expression_storage_t<TernaryExpr<Op, First, Second, Third, T>>;
   /// The first input expression of this ternary expression.
-  typename First::expression_storage_t first;
+  detail::expression_storage_t<First> first;
   /// The second input expression of this ternary expression.
-  typename Second::expression_storage_t second;
+  detail::expression_storage_t<Second> second;
   /// The third input expression of this ternary expression.
-  typename Third::expression_storage_t third;
+  detail::expression_storage_t<Third> third;
   /// The value/result of this expression.
   T result;
 
@@ -375,11 +373,8 @@ constexpr ADVENTURE_STRONG_INLINE auto as_expr(T v) {
  */
 template <class Op, class First, class T>
 struct UnaryExpr : ExprBase<UnaryExpr<Op, First, T>, T> {
-  /// The type used to store this expression within child expressions.
-  using expression_storage_t =
-      detail::expression_storage_t<UnaryExpr<Op, First, T>>;
   /// The (first and only) input expression of this unary expression.
-  typename First::expression_storage_t first;
+  detail::expression_storage_t<First> first;
   /// The value/result of this expression.
   T result;
 

@@ -32,8 +32,6 @@ namespace adventure {
 template <typename T = double>
 class Reverse : public ExprBase<Reverse<T>, T> {
  public:
-  /// The type used to store variables within child expressions.
-  using expression_storage_t = detail::expression_storage_t<Reverse<T>>;
   /// An invalid index, used by inactive variables.
   static constexpr tape_index_t invalid_idx = Tape<T>::invalid_idx;
 

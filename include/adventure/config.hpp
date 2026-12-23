@@ -66,11 +66,19 @@ namespace detail {
 
 #if ADVENTURE_STORE_SUBEXPRESSIONS_BY_REFERENCE
 template <class T>
-using expression_storage_t = const T &;
+struct expression_storage {
+  using type = const T &;
+};
 #else
 template <class T>
-using expression_storage_t = T;
+struct expression_storage {
+  using type = T;
+};
 #endif
+
+/// Template for the type under which subexpressions are stored in expressions.
+template <class T>
+using expression_storage_t = typename expression_storage<T>::type;
 
 }  // namespace detail
 
