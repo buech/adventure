@@ -62,104 +62,6 @@ struct ExprBase {
     static_cast<const Derived &>(*this).write_derivatives_impl(
         coeff, std::forward<Args>(args)...);
   }
-  constexpr ADVENTURE_STRONG_INLINE auto operator+(T r) const {
-    ConstExpr<T> scalar{r};
-    return BinExpr<detail::AddOp, Derived, ConstExpr<T>, T>(
-        static_cast<const Derived &>(*this), std::move(scalar));
-  }
-  friend constexpr ADVENTURE_STRONG_INLINE auto operator+(T l,
-                                                          const ExprBase &r) {
-    ConstExpr<T> scalar{l};
-    return BinExpr<detail::AddOp, ConstExpr<T>, Derived, T>(
-        std::move(scalar), static_cast<const Derived &>(r));
-  }
-  constexpr ADVENTURE_STRONG_INLINE auto operator-(T r) const {
-    ConstExpr<T> scalar{r};
-    return BinExpr<detail::SubOp, Derived, ConstExpr<T>, T>(
-        static_cast<const Derived &>(*this), std::move(scalar));
-  }
-  friend constexpr ADVENTURE_STRONG_INLINE auto operator-(T l,
-                                                          const ExprBase &r) {
-    ConstExpr<T> scalar{l};
-    return BinExpr<detail::SubOp, ConstExpr<T>, Derived, T>(
-        std::move(scalar), static_cast<const Derived &>(r));
-  }
-  constexpr ADVENTURE_STRONG_INLINE auto operator*(T r) const {
-    ConstExpr<T> scalar{r};
-    return BinExpr<detail::MulOp, Derived, ConstExpr<T>, T>(
-        static_cast<const Derived &>(*this), std::move(scalar));
-  }
-  friend constexpr ADVENTURE_STRONG_INLINE auto operator*(T l,
-                                                          const ExprBase &r) {
-    ConstExpr<T> scalar{l};
-    return BinExpr<detail::MulOp, ConstExpr<T>, Derived, T>(
-        std::move(scalar), static_cast<const Derived &>(r));
-  }
-  constexpr ADVENTURE_STRONG_INLINE auto operator/(T r) const {
-    ConstExpr<T> scalar{r};
-    return BinExpr<detail::DivOp, Derived, ConstExpr<T>, T>(
-        static_cast<const Derived &>(*this), std::move(scalar));
-  }
-  friend constexpr ADVENTURE_STRONG_INLINE auto operator/(T l,
-                                                          const ExprBase &r) {
-    ConstExpr<T> scalar{l};
-    return BinExpr<detail::DivOp, ConstExpr<T>, Derived, T>(
-        std::move(scalar), static_cast<const Derived &>(r));
-  }
-  /// Whether the lhs expression's value is equal to a scalar value.
-  constexpr ADVENTURE_STRONG_INLINE bool operator==(T r) const {
-    return value() == r;
-  }
-  /// Whether the lhs expression's value is not equal to a scalar value.
-  constexpr ADVENTURE_STRONG_INLINE bool operator!=(T r) const {
-    return value() != r;
-  }
-  /// Whether the lhs expression's value is smaller than a scalar value.
-  constexpr ADVENTURE_STRONG_INLINE bool operator<(T r) const {
-    return value() < r;
-  }
-  /// Whether the lhs expression's value is smaller or equal to a scalar value.
-  constexpr ADVENTURE_STRONG_INLINE bool operator<=(T r) const {
-    return value() <= r;
-  }
-  /// Whether the lhs expression's value is larger than a scalar value.
-  constexpr ADVENTURE_STRONG_INLINE bool operator>(T r) const {
-    return value() > r;
-  }
-  /// Whether the lhs expression's value is larger or equal to a scalar value.
-  constexpr ADVENTURE_STRONG_INLINE bool operator>=(T r) const {
-    return value() >= r;
-  }
-  /// Whether a scalar value is equal to rhs expression's value.
-  constexpr friend ADVENTURE_STRONG_INLINE bool operator==(T l,
-                                                           const ExprBase &r) {
-    return l == r.value();
-  }
-  /// Whether a scalar value is not equal to rhs expression's value.
-  constexpr friend ADVENTURE_STRONG_INLINE bool operator!=(T l,
-                                                           const ExprBase &r) {
-    return l != r.value();
-  }
-  /// Whether a scalar value is smaller than rhs expression's value.
-  constexpr friend ADVENTURE_STRONG_INLINE bool operator<(T l,
-                                                          const ExprBase &r) {
-    return l < r.value();
-  }
-  /// Whether a scalar value is smaller or equal to rhs expression's value.
-  constexpr friend ADVENTURE_STRONG_INLINE bool operator<=(T l,
-                                                           const ExprBase &r) {
-    return l <= r.value();
-  }
-  /// Whether a scalar value is larger than rhs expression's value.
-  constexpr friend ADVENTURE_STRONG_INLINE bool operator>(T l,
-                                                          const ExprBase &r) {
-    return l > r.value();
-  }
-  /// Whether a scalar value is larger or equal to rhs expression's value.
-  constexpr friend ADVENTURE_STRONG_INLINE bool operator>=(T l,
-                                                           const ExprBase &r) {
-    return l >= r.value();
-  }
 };
 
 namespace detail {
@@ -399,6 +301,55 @@ struct UnaryExpr : ExprBase<UnaryExpr<Op, First, T>, T> {
   friend ExprBase<UnaryExpr, T>;
 };
 
+template <class E, class T>
+constexpr ADVENTURE_STRONG_INLINE auto operator+(const ExprBase<E, T> &l,
+                                                 std::type_identity_t<T> r) {
+  return BinExpr<detail::AddOp, E, ConstExpr<T>, T>(static_cast<const E &>(l),
+                                                    ConstExpr<T>{r});
+}
+template <class E, class T>
+constexpr ADVENTURE_STRONG_INLINE auto operator+(std::type_identity_t<T> l,
+                                                 const ExprBase<E, T> &r) {
+  return BinExpr<detail::AddOp, ConstExpr<T>, E, T>(ConstExpr<T>{l},
+                                                    static_cast<const E &>(r));
+}
+template <class E, class T>
+constexpr ADVENTURE_STRONG_INLINE auto operator-(const ExprBase<E, T> &l,
+                                                 std::type_identity_t<T> r) {
+  return BinExpr<detail::SubOp, E, ConstExpr<T>, T>(static_cast<const E &>(l),
+                                                    ConstExpr<T>{r});
+}
+template <class E, class T>
+constexpr ADVENTURE_STRONG_INLINE auto operator-(std::type_identity_t<T> l,
+                                                 const ExprBase<E, T> &r) {
+  return BinExpr<detail::SubOp, ConstExpr<T>, E, T>(ConstExpr<T>{l},
+                                                    static_cast<const E &>(r));
+}
+template <class E, class T>
+constexpr ADVENTURE_STRONG_INLINE auto operator*(const ExprBase<E, T> &l,
+                                                 std::type_identity_t<T> r) {
+  return BinExpr<detail::MulOp, E, ConstExpr<T>, T>(static_cast<const E &>(l),
+                                                    ConstExpr<T>{r});
+}
+template <class E, class T>
+constexpr ADVENTURE_STRONG_INLINE auto operator*(std::type_identity_t<T> l,
+                                                 const ExprBase<E, T> &r) {
+  return BinExpr<detail::MulOp, ConstExpr<T>, E, T>(ConstExpr<T>{l},
+                                                    static_cast<const E &>(r));
+}
+template <class E, class T>
+constexpr ADVENTURE_STRONG_INLINE auto operator/(const ExprBase<E, T> &l,
+                                                 std::type_identity_t<T> r) {
+  return BinExpr<detail::DivOp, E, ConstExpr<T>, T>(static_cast<const E &>(l),
+                                                    ConstExpr<T>{r});
+}
+template <class E, class T>
+constexpr ADVENTURE_STRONG_INLINE auto operator/(std::type_identity_t<T> l,
+                                                 const ExprBase<E, T> &r) {
+  return BinExpr<detail::DivOp, ConstExpr<T>, E, T>(ConstExpr<T>{l},
+                                                    static_cast<const E &>(r));
+}
+
 template <class L, class R, class T>
 constexpr ADVENTURE_STRONG_INLINE auto operator+(const ExprBase<L, T> &l,
                                                  const ExprBase<R, T> &r) {
@@ -599,6 +550,67 @@ template <class L, class R, class T>
 constexpr ADVENTURE_STRONG_INLINE bool operator>=(const ExprBase<L, T> &l,
                                                   const ExprBase<R, T> &r) {
   return l.value() >= r.value();
+}
+
+template <class E, class T>
+constexpr ADVENTURE_STRONG_INLINE bool operator==(const ExprBase<E, T> &l,
+                                                  std::type_identity_t<T> r) {
+  return l.value() == r;
+}
+template <class E, class T>
+constexpr ADVENTURE_STRONG_INLINE bool operator==(std::type_identity_t<T> l,
+                                                  const ExprBase<E, T> &r) {
+  return l == r.value();
+}
+template <class E, class T>
+constexpr ADVENTURE_STRONG_INLINE bool operator!=(const ExprBase<E, T> &l,
+                                                  std::type_identity_t<T> r) {
+  return l.value() != r;
+}
+template <class E, class T>
+constexpr ADVENTURE_STRONG_INLINE bool operator!=(std::type_identity_t<T> l,
+                                                  const ExprBase<E, T> &r) {
+  return l != r.value();
+}
+template <class E, class T>
+constexpr ADVENTURE_STRONG_INLINE bool operator<(const ExprBase<E, T> &l,
+                                                 std::type_identity_t<T> r) {
+  return l.value() < r;
+}
+template <class E, class T>
+constexpr ADVENTURE_STRONG_INLINE bool operator<(std::type_identity_t<T> l,
+                                                 const ExprBase<E, T> &r) {
+  return l < r.value();
+}
+template <class E, class T>
+constexpr ADVENTURE_STRONG_INLINE bool operator<=(const ExprBase<E, T> &l,
+                                                  std::type_identity_t<T> r) {
+  return l.value() <= r;
+}
+template <class E, class T>
+constexpr ADVENTURE_STRONG_INLINE bool operator<=(std::type_identity_t<T> l,
+                                                  const ExprBase<E, T> &r) {
+  return l <= r.value();
+}
+template <class E, class T>
+constexpr ADVENTURE_STRONG_INLINE bool operator>(const ExprBase<E, T> &l,
+                                                 std::type_identity_t<T> r) {
+  return l.value() > r;
+}
+template <class E, class T>
+constexpr ADVENTURE_STRONG_INLINE bool operator>(std::type_identity_t<T> l,
+                                                 const ExprBase<E, T> &r) {
+  return l > r.value();
+}
+template <class E, class T>
+constexpr ADVENTURE_STRONG_INLINE bool operator>=(const ExprBase<E, T> &l,
+                                                  std::type_identity_t<T> r) {
+  return l.value() >= r;
+}
+template <class E, class T>
+constexpr ADVENTURE_STRONG_INLINE bool operator>=(std::type_identity_t<T> l,
+                                                  const ExprBase<E, T> &r) {
+  return l >= r.value();
 }
 
 }  // namespace adventure

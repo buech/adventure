@@ -180,50 +180,6 @@ class Reverse : public ExprBase<Reverse<T>, T> {
     return *this;
   }
 
-  ADVENTURE_STRONG_INLINE Reverse &operator+=(T rhs) {
-    *this = *this + rhs;
-    return *this;
-  }
-
-  ADVENTURE_STRONG_INLINE Reverse &operator-=(T rhs) {
-    *this = *this - rhs;
-    return *this;
-  }
-
-  ADVENTURE_STRONG_INLINE Reverse &operator*=(T rhs) {
-    *this = *this * rhs;
-    return *this;
-  }
-
-  ADVENTURE_STRONG_INLINE Reverse &operator/=(T rhs) {
-    *this = *this / rhs;
-    return *this;
-  }
-
-  template <class Expr>
-  ADVENTURE_STRONG_INLINE Reverse &operator+=(const ExprBase<Expr, T> &rhs) {
-    *this = *this + rhs;
-    return *this;
-  }
-
-  template <class Expr>
-  ADVENTURE_STRONG_INLINE Reverse &operator-=(const ExprBase<Expr, T> &rhs) {
-    *this = *this - rhs;
-    return *this;
-  }
-
-  template <class Expr>
-  ADVENTURE_STRONG_INLINE Reverse &operator*=(const ExprBase<Expr, T> &rhs) {
-    *this = *this * rhs;
-    return *this;
-  }
-
-  template <class Expr>
-  ADVENTURE_STRONG_INLINE Reverse &operator/=(const ExprBase<Expr, T> &rhs) {
-    *this = *this / rhs;
-    return *this;
-  }
-
  private:
   /// Index of this variable on the tape. #invalid_idx if it is inactive.
   tape_index_t idx_;
@@ -343,6 +299,55 @@ class Reverse : public ExprBase<Reverse<T>, T> {
     return *this;
   }
 };
+
+template <class T>
+ADVENTURE_STRONG_INLINE Reverse<T> &operator+=(Reverse<T> &lhs,
+                                               std::type_identity_t<T> rhs) {
+  lhs = lhs + rhs;
+  return lhs;
+}
+template <class T, class Expr>
+ADVENTURE_STRONG_INLINE Reverse<T> &operator+=(Reverse<T> &lhs,
+                                               const ExprBase<Expr, T> &rhs) {
+  lhs = lhs + rhs;
+  return lhs;
+}
+template <class T>
+ADVENTURE_STRONG_INLINE Reverse<T> &operator-=(Reverse<T> &lhs,
+                                               std::type_identity_t<T> rhs) {
+  lhs = lhs - rhs;
+  return lhs;
+}
+template <class T, class Expr>
+ADVENTURE_STRONG_INLINE Reverse<T> &operator-=(Reverse<T> &lhs,
+                                               const ExprBase<Expr, T> &rhs) {
+  lhs = lhs - rhs;
+  return lhs;
+}
+template <class T>
+ADVENTURE_STRONG_INLINE Reverse<T> &operator*=(Reverse<T> &lhs,
+                                               std::type_identity_t<T> rhs) {
+  lhs = lhs * rhs;
+  return lhs;
+}
+template <class T, class Expr>
+ADVENTURE_STRONG_INLINE Reverse<T> &operator*=(Reverse<T> &lhs,
+                                               const ExprBase<Expr, T> &rhs) {
+  lhs = lhs * rhs;
+  return lhs;
+}
+template <class T>
+ADVENTURE_STRONG_INLINE Reverse<T> &operator/=(Reverse<T> &lhs,
+                                               std::type_identity_t<T> rhs) {
+  lhs = lhs / rhs;
+  return lhs;
+}
+template <class T, class Expr>
+ADVENTURE_STRONG_INLINE Reverse<T> &operator/=(Reverse<T> &lhs,
+                                               const ExprBase<Expr, T> &rhs) {
+  lhs = lhs / rhs;
+  return lhs;
+}
 
 namespace detail {
 /// Reverse is a leaf node with a single parent (itself) when active.
