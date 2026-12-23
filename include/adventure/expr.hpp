@@ -357,12 +357,6 @@ struct TernaryExpr : ExprBase<TernaryExpr<Op, First, Second, Third, T>, T> {
   friend ExprBase<TernaryExpr, T>;
 };
 
-/// Lifts scalars into the expression system.
-template <class T>
-constexpr ADVENTURE_STRONG_INLINE auto as_expr(T v) {
-  return ConstExpr<T>(v);
-}
-
 /// Expression representing an operation with one input.
 /**
  * @tparam Op The unary operation that this expression represents, e.g. sin,
@@ -498,11 +492,11 @@ constexpr ADVENTURE_STRONG_INLINE auto min(const ExprBase<L, T> &l,
 }
 template <class L, class T>
 constexpr ADVENTURE_STRONG_INLINE auto min(const ExprBase<L, T> &l, T r) {
-  return min(l, as_expr(r));
+  return min(l, ConstExpr<T>{r});
 }
 template <class R, class T>
 constexpr ADVENTURE_STRONG_INLINE auto min(T l, const ExprBase<R, T> &r) {
-  return min(as_expr(l), r);
+  return min(ConstExpr<T>{l}, r);
 }
 
 template <class L, class R, class T>
@@ -513,11 +507,11 @@ constexpr ADVENTURE_STRONG_INLINE auto max(const ExprBase<L, T> &l,
 }
 template <class L, class T>
 constexpr ADVENTURE_STRONG_INLINE auto max(const ExprBase<L, T> &l, T r) {
-  return max(l, as_expr(r));
+  return max(l, ConstExpr<T>{r});
 }
 template <class R, class T>
 constexpr ADVENTURE_STRONG_INLINE auto max(T l, const ExprBase<R, T> &r) {
-  return max(as_expr(l), r);
+  return max(ConstExpr<T>{l}, r);
 }
 
 template <class X, class L, class H, class T>
@@ -531,32 +525,32 @@ constexpr ADVENTURE_STRONG_INLINE auto clamp(const ExprBase<X, T> &x,
 template <class X, class L, class T>
 constexpr ADVENTURE_STRONG_INLINE auto clamp(const ExprBase<X, T> &x,
                                              const ExprBase<L, T> &lo, T hi) {
-  return clamp(x, lo, as_expr(hi));
+  return clamp(x, lo, ConstExpr<T>{hi});
 }
 template <class X, class H, class T>
 constexpr ADVENTURE_STRONG_INLINE auto clamp(const ExprBase<X, T> &x, T lo,
                                              const ExprBase<H, T> &hi) {
-  return clamp(x, as_expr(lo), hi);
+  return clamp(x, ConstExpr<T>{lo}, hi);
 }
 template <class X, class T>
 constexpr ADVENTURE_STRONG_INLINE auto clamp(const ExprBase<X, T> &x, T lo,
                                              T hi) {
-  return clamp(x, as_expr(lo), as_expr(hi));
+  return clamp(x, ConstExpr<T>{lo}, ConstExpr<T>{hi});
 }
 template <class L, class H, class T>
 constexpr ADVENTURE_STRONG_INLINE auto clamp(T x, const ExprBase<L, T> &lo,
                                              const ExprBase<H, T> &hi) {
-  return clamp(as_expr(x), lo, hi);
+  return clamp(ConstExpr<T>{x}, lo, hi);
 }
 template <class L, class T>
 constexpr ADVENTURE_STRONG_INLINE auto clamp(T x, const ExprBase<L, T> &lo,
                                              T hi) {
-  return clamp(as_expr(x), lo, as_expr(hi));
+  return clamp(ConstExpr<T>{x}, lo, ConstExpr<T>{hi});
 }
 template <class H, class T>
 constexpr ADVENTURE_STRONG_INLINE auto clamp(T x, T lo,
                                              const ExprBase<H, T> &hi) {
-  return clamp(as_expr(x), as_expr(lo), hi);
+  return clamp(ConstExpr<T>{x}, ConstExpr<T>{lo}, hi);
 }
 
 template <class L, class R, class T>
