@@ -24,7 +24,9 @@ static void BM_Gradient(benchmark::State &state) {
                           Scalar(2.0) * (x + Scalar(1.0));
   tape.register_output(y);
 
+#ifdef ADVENTURE_ENABLE_LLVM_JIT
   tape.compile_jit();
+#endif
 
   for (auto _ : state) {
     tape.reset_adj();
