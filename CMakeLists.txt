@@ -24,6 +24,7 @@ option(ADVENTURE_ENABLE_STRONG_INLINE "Enable forced inlining" ON)
 option(ADVENTURE_ENABLE_THREAD_LOCAL "Enable thread-local global tape storage" ON)
 option(ADVENTURE_STORE_SUBEXPRESSIONS_BY_REFERENCE "Store expression subexpressions by reference" ON)
 option(ADVENTURE_ENABLE_JIT "Enable LLVM JIT compilation for tape evaluation" ON)
+set(ADVENTURE_PACKAGE_ENABLE_JIT ${ADVENTURE_ENABLE_JIT})
 
 # Header-only interface library
 add_library(adventure INTERFACE)
@@ -34,11 +35,6 @@ target_compile_definitions(adventure INTERFACE
     ADVENTURE_ENABLE_STRONG_INLINE=$<BOOL:${ADVENTURE_ENABLE_STRONG_INLINE}>
     ADVENTURE_ENABLE_THREAD_LOCAL=$<BOOL:${ADVENTURE_ENABLE_THREAD_LOCAL}>
     ADVENTURE_STORE_SUBEXPRESSIONS_BY_REFERENCE=$<BOOL:${ADVENTURE_STORE_SUBEXPRESSIONS_BY_REFERENCE}>)
-
-# Export the INTERFACE target for package use
-export(TARGETS adventure
-       FILE "${CMAKE_CURRENT_BINARY_DIR}/cmake/adventureTargets.cmake"
-       NAMESPACE adventure::)
 
 # Create package version file
 include(CMakePackageConfigHelpers)
@@ -116,9 +112,7 @@ if(ADVENTURE_ENABLE_JIT)
     message(STATUS "Found LLVM ${LLVM_PACKAGE_VERSION}")
     message(STATUS "Using LLVMConfig.cmake in: ${LLVM_DIR}")
 
-    # Include LLVM headers and definitions
-    target_include_directories(adventure INTERFACE ${LLVM_INCLUDE_DIRS})
-    target_compile_definitions(adventure INTERFACE ADVENTURE_ENABLE_LLVM_JIT ${LLVM_DEFINITIONS})
+    target_compile_definitions(adventure INTERFACE ADVENTURE_ENABLE_LLVM_JIT)
 
     # Link against the necessary LLVM components
     llvm_map_components_to_libnames(LLVM_LIBS
@@ -134,7 +128,29 @@ if(ADVENTURE_ENABLE_JIT)
         native
     )
 
-    target_link_libraries(adventure INTERFACE ${LLVM_LIBS})
+    add_library(adventure_jit STATIC src/tape_jit.cpp)
+    target_include_directories(adventure_jit PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}/include
+        ${LLVM_INCLUDE_DIRS})
+    target_compile_definitions(adventure_jit PRIVATE
+        ADVENTURE_ENABLE_LLVM_JIT
+        ADVENTURE_ENABLE_STRONG_INLINE=$<BOOL:${ADVENTURE_ENABLE_STRONG_INLINE}>
+        ADVENTURE_ENABLE_THREAD_LOCAL=$<BOOL:${ADVENTURE_ENABLE_THREAD_LOCAL}>
+        ADVENTURE_STORE_SUBEXPRESSIONS_BY_REFERENCE=$<BOOL:${ADVENTURE_STORE_SUBEXPRESSIONS_BY_REFERENCE}>)
+    target_compile_options(adventure_jit PRIVATE ${LLVM_DEFINITIONS})
+    target_link_libraries(adventure_jit PUBLIC ${LLVM_LIBS})
+    target_link_libraries(adventure INTERFACE adventure_jit)
+endif()
+
+# Export the library targets for package use.
+if(ADVENTURE_ENABLE_JIT)
+    export(TARGETS adventure adventure_jit
+           FILE "${CMAKE_CURRENT_BINARY_DIR}/cmake/adventureTargets.cmake"
+           NAMESPACE adventure::)
+else()
+    export(TARGETS adventure
+           FILE "${CMAKE_CURRENT_BINARY_DIR}/cmake/adventureTargets.cmake"
+           NAMESPACE adventure::)
 endif()
 
 # Optional install step
@@ -145,9 +161,15 @@ install(DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/include/
         FILES_MATCHING PATTERN "*.hpp")
 
 # Install the INTERFACE target (so the exported target can be imported after install)
-install(TARGETS adventure
+if(ADVENTURE_ENABLE_JIT)
+    install(TARGETS adventure adventure_jit
+            EXPORT adventureTargets
+            INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+else()
+    install(TARGETS adventure
         EXPORT adventureTargets
         INCLUDES DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+endif()
 
 # Install the generated package files
 install(FILES

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # List of directories to format
-DIRECTORIES=("include" "tests" "benchmarks")
+DIRECTORIES=("src" "include" "tests" "benchmarks")
 
 CLANG_FORMAT="${CLANG_FORMAT:-clang-format}"
 

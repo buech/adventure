@@ -716,7 +716,7 @@ class Tape {
   bool jit_enabled_ = false;
 
   // Grant JIT engine access to tape storage arrays.
-  friend class jit::TapeJITEngine<T>;
+  friend class jit::TapeJITBackend<T>;
 #endif
 };
 
